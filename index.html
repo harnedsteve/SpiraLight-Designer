@@ -141,7 +141,8 @@ function updateGeometryStatus(){
  $("geometryStatus").style.whiteSpace="pre-wrap";
  $("convertGeometry").disabled=sameGeometry(a,targetArm);
  $("exportV2").disabled=!!issue;
- $("arm2Geometry").textContent=describe(arm2Target)+" · up to "+arm2Target.maxActiveLeds+" active";
+ const secondTarget=arm1EditingBackup?targetArm:arm2Target;
+ $("arm2Geometry").textContent=describe(secondTarget)+" · up to "+secondTarget.maxActiveLeds+" active";
 }
 function syncProfileUI(){
  const key=profileKey(targetArm);
@@ -151,7 +152,6 @@ function syncProfileUI(){
 function setTarget(a,allowIncompatible=false){
  if(!validTarget(a))throw Error("Invalid hardware profile. Check count, offset, spacing and active limit.");
  if(!allowIncompatible){const issue=hardwareIssue(leds,a);if(issue)throw Error(issue+"; edit or convert the pattern before switching.");}
- if(!referenceArm)referenceArm=referenceOf(targetArm);
  targetArm=copy(a);LED_COUNT=a.ledCount;OFFSET=a.offsetMm;SPACING=a.spacingMm;MAX_ACTIVE=a.maxActiveLeds;
  syncProfileUI();
 }
@@ -173,7 +173,7 @@ $("applyProfile").onclick=()=>{
 $("convertGeometry").onclick=()=>{
  try{
   const source=referenceArm||referenceOf(targetArm),method=$("conversionMethod").value;
-  if(method==="positions"&&preservedEvents.length)throw Error("Physical-position conversion of patterns with events is not supported yet.");
+  if(preservedEvents.length)throw Error("Geometry conversion of patterns with events is not supported yet; the original events are preserved.");
   const seen=new Set(),converted=leds.map(l=>{
    const index=method==="positions"?Math.max(1,Math.min(LED_COUNT,Math.round((source.offsetMm+(l.index-1)*source.spacingMm-OFFSET)/SPACING)+1)):l.index;
    if(seen.has(index))throw Error("Conversion would assign multiple LEDs to #"+index+". No changes made.");
@@ -310,7 +310,7 @@ $("exportV2").onclick=()=>{
   const url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download=(p.name.replace(/[^a-zA-Z0-9_-]+/g,"-").slice(0,48)||"pattern")+"-pat-v2.json";
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  message("Version 2 pattern export requested. Basic patterns are supported by MKS v0.1.10.");
+  message(p.events.length?"Version 2 exported; advanced events preserved but not validated against edited LED assignments.":"Version 2 pattern export requested. Basic patterns are supported by MKS v0.1.10.");
  }catch(e){message(e.message,true);}
 };
 $("importButton").onclick=()=>$("importFile").click();
@@ -330,15 +330,15 @@ function drawComposition(){
  const canvas=$("compositionPreview"),ctx=canvas.getContext("2d");
  ctx.clearRect(0,0,600,600);
  const radius=arm1EditingBackup?arm1EditingBackup.pattern.designRadiusMm:Number($("radius").value),radius2=arm1EditingBackup?Number($("radius").value):Number($("arm2Radius").value),rev=arm1EditingBackup?arm1EditingBackup.pattern.motion.revolutions:Number($("r").value);
- if(!Number.isFinite(radius)||radius<=0||radius>2000||!Number.isInteger(rev)||rev<1)return;
- let arm1;try{arm1=exportV2();}catch(e){$("exportComposition").disabled=true;return;}
+ if(!Number.isFinite(radius)||radius<=0||radius>2000||!Number.isInteger(rev)||rev<1){$("exportComposition").disabled=true;return;}
+ let arm1;try{arm1=exportV2();}catch(e){$("exportComposition").disabled=true;$("compositionRPM").textContent="—";$("compositionTiming").textContent="";return;}
  const patterns=[arm1EditingBackup?arm1EditingBackup.pattern:arm1,arm1EditingBackup?arm1:arm2Pattern].filter(Boolean);
  const targets=[arm1EditingBackup?arm1EditingBackup.target:targetArm,arm1EditingBackup?targetArm:arm2Target];
  const compatible=patterns.every((p,i)=>!hardwareIssue(p.leds,targets[i]))&&(!arm2Pattern||(Number.isFinite(radius2)&&radius2>=1&&radius2<=2000));
  $("exportComposition").disabled=!compatible||!!arm1EditingBackup;
  if(!compatible){$("arm2Status").textContent="Composition incompatible: check target hardware and radius.";$("compositionRPM").textContent="—";$("compositionTiming").textContent="";return;}
- if(arm2Pattern&&!arm1EditingBackup)$("arm2Status").textContent="Loaded: "+arm2Pattern.name+" ("+arm2Pattern.motion.revolutions+" main revolutions)";
- const totalRev=Math.max(...patterns.map(p=>p.motion.revolutions)),exposure=Number($("exposure").value);
+ if(arm2Pattern&&!arm1EditingBackup)$("arm2Status").textContent="Loaded: "+arm2Pattern.name+" ("+arm2Pattern.motion.revolutions+" main revolutions) · "+(sameGeometry(arm2Pattern.referenceLedArm,arm2Target)?"Matching geometry":"Compatible — different geometry");
+ const totalRev=Math.max(...patterns.map(p=>p.motion.revolutions)),exposure=arm1EditingBackup?arm1EditingBackup.exposure:Number($("exposure").value);
  $("compositionRPM").textContent=exposure>0?(60*totalRev/exposure).toFixed(2)+" RPM":"—";
  $("compositionTiming").textContent=exposure>0?patterns.map((p,i)=>"Arm "+(i+1)+": "+(exposure*p.motion.revolutions/totalRev).toFixed(2)+" s drawing, then LEDs off").join(" · "):"";
  const reach=Math.max(...patterns.map((p,i)=>(i===0?radius:radius2)+targets[i].offsetMm+(targets[i].ledCount-1)*targets[i].spacingMm));
@@ -411,7 +411,7 @@ $("applyArm2").onclick=()=>{
   if(!Number.isFinite(radius2)||radius2<1||radius2>2000)throw Error("Invalid Arm 2 radius");
   arm2Pattern=edited;arm2Target=copy(targetArm);$("arm2Profile").value=profileKey(arm2Target);$("arm2Radius").value=radius2;
   arm1EditingBackup=null;
-  restoreEditor(arm1);setArm2Editing(false);drawComposition();
+  restoreEditor(arm1);setArm2Editing(false);updateGeometryStatus();drawComposition();
   message("Arm 2 changes applied to Composition. Export to save them.");
  }catch(e){message("Cannot apply Arm 2: "+e.message,true);}
 };
