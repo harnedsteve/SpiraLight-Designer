@@ -12,7 +12,10 @@ self.addEventListener("message",event=>{
 self.addEventListener("fetch",event=>{
  const req=event.request,url=new URL(req.url);
  if(req.method!=="GET"||url.origin!==self.location.origin)return;
+ // Cache only the stable Designer entry point, never the preview or test pages.
+ const root=new URL("./",self.registration.scope).pathname;
  if(req.mode==="navigate"){
+  if(url.pathname!==root&&url.pathname!==root+"index.html")return;
   event.respondWith(fetch(req,{cache:"no-store"}).then(response=>{
    if(response.ok){
     const copy=response.clone();
