@@ -50,7 +50,16 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 #brushControls input[type=number]{width:70px}
 </style></head>
 <body><div style="background:#fff1b8;color:#333;padding:10px;text-align:center">Experimental preview — not the published Designer. <a href="../">Open stable version</a></div><h1>SpiraLight — Offline Pattern Designer</h1>
-<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.6.27</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
+<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.6.28</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
+<div class="card"><h2>LED arm hardware</h2>
+<div class="row"><label for="profile">Target arm</label><select id="profile"><option value="esp32">ESP32-S3 · 20 LEDs</option><option value="pixelblaze">Legacy Pixelblaze · 18 LEDs</option><option value="custom">Custom geometry</option></select></div>
+<div id="customProfile" hidden>
+<div class="row"><label for="customCount">LED count</label><input id="customCount" type="number" min="1" max="256" step="1"></div>
+<div class="row"><label for="customOffset">First LED offset (mm)</label><input id="customOffset" type="number" min="0" max="2000" step="0.1"></div>
+<div class="row"><label for="customDensity">LED density (LEDs/m)</label><input id="customDensity" type="number" min="1" max="1000" step="any"></div>
+<div class="row"><label for="customActive">Maximum active LEDs</label><input id="customActive" type="number" min="1" max="256" step="1"></div>
+<button id="applyProfile" type="button">Apply custom profile</button></div>
+<p id="geometryStatus" role="status" aria-live="polite"></p><small>Compatible patterns retain their LED indices and effects. The preview uses the selected target geometry. Incompatible target changes are rejected.</small></div>
 <div class="card"><div class="row"><label for="mode">Mode</label><select id="mode"><option value="symmetry">Symmetry Mode</option><option value="constant">Constant Ratio</option></select></div>
 <div class="row parameter-row"><label for="s">Symmetry / numerator (S)</label><div class="stepper"><button type="button" data-field="s" data-delta="-5" aria-label="Decrease Symmetry / numerator (S) by 5">−5</button><button type="button" data-field="s" data-delta="-1" aria-label="Decrease Symmetry / numerator (S) by 1">−1</button><input id="s" type="number" min="1" max="100" step="1" inputmode="numeric" value="5"><button type="button" data-field="s" data-delta="1" aria-label="Increase Symmetry / numerator (S) by 1">+1</button><button type="button" data-field="s" data-delta="5" aria-label="Increase Symmetry / numerator (S) by 5">+5</button></div></div>
 <div class="row parameter-row"><label for="r">Closure revolutions / denominator (R)</label><div class="stepper"><button type="button" data-field="r" data-delta="-5" aria-label="Decrease Closure revolutions / denominator (R) by 5">−5</button><button type="button" data-field="r" data-delta="-1" aria-label="Decrease Closure revolutions / denominator (R) by 1">−1</button><input id="r" type="number" min="1" max="100" step="1" inputmode="numeric" value="3"><button type="button" data-field="r" data-delta="1" aria-label="Increase Closure revolutions / denominator (R) by 1">+1</button><button type="button" data-field="r" data-delta="5" aria-label="Increase Closure revolutions / denominator (R) by 5">+5</button></div></div>
@@ -62,7 +71,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 <div class="layout"><section class="card"><h2>Preview</h2><div class="row"><button type="button" id="pinPreview" aria-pressed="false">Pin preview</button></div><div class="row"><label><input id="brushMode" type="checkbox"> Brush color</label></div>
 <div id="brushControls" hidden><label>Color <input id="brushColor" type="color" value="#00ffff"></label><label>Width (px) <input id="brushWidth" type="number" inputmode="numeric" min="8" max="100" value="24"></label><label>Brightness (%) <input id="brushBrightness" type="number" inputmode="numeric" min="0" max="100" value="40"></label></div>
 <canvas id="preview" width="600" height="600"></canvas><small id="brushStatus" role="status" hidden></small><aside id="pinnedPreview" hidden aria-label="Pinned pattern preview"><canvas id="pinnedCanvas" width="600" height="600"></canvas><div class="pin-actions"><button type="button" id="expandPreview">Expand</button><button type="button" id="unpinPreview">Unpin</button></div></aside><div id="previewFilters" class="preview-filters" role="group" aria-label="LED paths in preview"></div><h3>Visual color effects (prototype)</h3><small>Choose an LED, then tap its path. The tap sets the center; adjust position and width below. Symmetry repeats the highlight on all petals. At crossings, refine the selection with the position slider.</small><div class="effect-controls"><div class="effect-field"><label for="effectSelect">Select effect</label><select id="effectSelect"></select></div><button type="button" id="newEffect">New Effect</button><div class="effect-field"><label for="effectLed">Effect LED</label><select id="effectLed"></select></div><div class="effect-field effect-color"><label id="effectColorLabel" for="effectColor">Color</label><input id="effectColor" type="color" value="#00ffff"></div></div><div class="row"><label for="effectRepeat"><input id="effectRepeat" type="checkbox" checked> Apply to all petals</label></div><label for="effectPosition">Position along petal</label><div class="row effect-slider"><button type="button" id="effectMinus" aria-label="Decrease effect position">−</button><input id="effectPosition" type="range" min="0" max="1000" value="500"><button type="button" id="effectPlus" aria-label="Increase effect position">+</button></div><div class="row"><label for="effectType">Effect type</label><select id="effectType"><option value="visual-path-color">Solid color</option><option value="visual-path-gradient">Color gradient</option><option value="visual-path-flash">Flash burst</option><option value="visual-path-pulse">Brightness pulse</option></select></div><div id="flashOptions" hidden><div class="row"><label for="flashCount">Flash count</label><input id="flashCount" type="number" min="1" max="12" value="3"></div><div class="row"><label for="flashDuty">Lit per flash (%)</label><input id="flashDuty" type="number" min="5" max="95" value="50"></div></div><div id="gradientEnd" hidden><div class="row"><label><input id="middleStop" type="checkbox"> Add middle color</label></div><div id="middleOptions" hidden><div class="row"><label for="middleColor">Middle color</label><input id="middleColor" type="color" value="#ffaa00"></div><div class="row"><label for="middlePosition">Middle position (%)</label><input id="middlePosition" type="range" min="5" max="95" value="50"></div></div><div class="row"><label id="effectEndColorLabel" for="effectEndColor">End color</label><input id="effectEndColor" type="color" value="#ff00ff"></div><label for="effectEndBrightness"><span id="effectEndBrightnessLabel">End brightness</span> (<output id="effectEndBrightnessValue">40%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="effectEndBrightness" data-step="-1" aria-label="Decrease end brightness">−</button><input id="effectEndBrightness" type="range" min="0" max="100" value="40"><button type="button" data-effect-slider="effectEndBrightness" data-step="1" aria-label="Increase end brightness">+</button></div></div><label for="effectWidth">Effect width</label><div class="row effect-slider"><button type="button" data-effect-slider="effectWidth" data-step="-1" aria-label="Decrease effect width">−</button><input id="effectWidth" type="range" min="2" max="400" value="80"><button type="button" data-effect-slider="effectWidth" data-step="1" aria-label="Increase effect width">+</button></div><div class="row"><small id="effectAdjustStatus">Tap a path to create an effect.</small></div><label for="effectBrightness"><span id="effectBrightnessLabel">Effect brightness</span>: <output id="effectBrightnessValue">100%</output></label><div class="row effect-slider"><button type="button" data-effect-slider="effectBrightness" data-step="-1" aria-label="Decrease effect brightness">−</button><input id="effectBrightness" type="range" min="0" max="100" value="100"><button type="button" data-effect-slider="effectBrightness" data-step="1" aria-label="Increase effect brightness">+</button></div><small>0% or black turns the LED off during the effect.</small><label for="effectFade">Effect fade (<output id="effectFadeValue" for="effectFade">0%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="effectFade" data-step="-1" aria-label="Decrease effect fade">−</button><input id="effectFade" type="range" min="0" max="100" value="0" aria-describedby="effectFadeHelp"><button type="button" data-effect-slider="effectFade" data-step="1" aria-label="Increase effect fade">+</button></div><small id="effectFadeHelp">0% gives a hard edge. At 100%, the effect reaches full strength only at its center.</small><button type="button" id="undoEffect">Undo effect</button><button type="button" id="clearEffects">Clear effects</button><small id="effectStatus"></small></section>
-<section class="card"><h2>LEDs</h2><small>18 LEDs · 60/m · LED #1 offset 80 mm · up to 10 active</small><button id="add">Add LED</button><div id="leds"></div></section></div>
+<section class="card"><h2>LEDs</h2><small id="ledGeometry"></small><button id="add">Add LED</button><div id="leds"></div></section></div>
 <div class="card"><h2>Pattern files</h2>
 <div class="row"><label for="name">Pattern name</label><input id="name" type="text" maxlength="48" value="New Pattern"></div>
 <div class="row"><small>Suggested name: <strong id="suggestedPatternName"></strong></small><button type="button" id="useSuggestedName">Use suggested name</button></div>
@@ -70,7 +79,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 <button id="importButton">Open JSON</button>
 <input id="importFile" type="file" accept=".json,application/json" hidden>
 <button id="reset">New Pattern</button>
-<p><small>Export reusable version 2 patterns. Existing version 1 files can still be opened. Current SpiraLight firmware cannot yet import version 2 files.</small></p>
+<p><small>Export reusable version 2 patterns. Existing version 1 files can still be opened. MKS v0.1.29 or later supports solid position-based color effects without fade; other experimental effects are not yet supported.</small></p>
 <div id="status" role="status" aria-live="polite"></div></div>
 <div class="card" id="compositionPanel"><h2>Composition preview (experimental)</h2>
 <small>Arm 1 uses the pattern currently in the editor. Arm 2 uses a separate saved Pattern v2 file. Each arm has its own Main Arm radius; exposure and Main Arm rotation are shared. This preview assumes the second arm is opposite the first (180°).</small>
@@ -86,7 +95,44 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 </div>
 <script>
 "use strict";
-const LED_COUNT=18,OFFSET=80,SPACING=1000/60,MAX_ACTIVE=10;
+const PROFILES={
+ esp32:{ledCount:20,offsetMm:50,spacingMm:1000/60,maxActiveLeds:10},
+ pixelblaze:{ledCount:18,offsetMm:80,spacingMm:1000/60,maxActiveLeds:10}
+};
+let targetArm={...PROFILES.esp32};
+let LED_COUNT=20,OFFSET=50,SPACING=1000/60,MAX_ACTIVE=10;
+const geometryOf=a=>({ledCount:a.ledCount,offsetMm:a.offsetMm,spacingMm:a.spacingMm});
+function validGeometry(a){
+ return !!a&&Number.isInteger(a.ledCount)&&a.ledCount>=1&&a.ledCount<=256&&
+ Number.isFinite(a.offsetMm)&&a.offsetMm>=0&&a.offsetMm<=2000&&
+ Number.isFinite(a.spacingMm)&&a.spacingMm>=1&&a.spacingMm<=1000&&
+ a.offsetMm+(a.ledCount-1)*a.spacingMm<=3000;
+}
+function validTarget(a){return validGeometry(a)&&Number.isInteger(a.maxActiveLeds)&&a.maxActiveLeds>=1&&a.maxActiveLeds<=a.ledCount;}
+function hardwareIssue(ls,a){
+ if(!validTarget(a))return "Invalid hardware parameters";
+ if(ls.length>a.maxActiveLeds)return "Too many active LEDs for the selected arm";
+ const missing=ls.filter(l=>l.index>a.ledCount||l.index<1);
+ return missing.length?"Unavailable LED indices: "+missing.map(l=>"#"+l.index).join(", "):"";
+}
+function sameGeometry(a,b){return validGeometry(a)&&validGeometry(b)&&a.ledCount===b.ledCount&&Math.abs(a.offsetMm-b.offsetMm)<=.1&&Math.abs(a.spacingMm-b.spacingMm)<=.1;}
+function syncHardware(){
+ const key=Object.keys(PROFILES).find(k=>sameGeometry(targetArm,PROFILES[k])&&targetArm.maxActiveLeds===PROFILES[k].maxActiveLeds)||"custom";
+ $("profile").value=key;$("customProfile").hidden=key!=="custom";
+ $("customCount").value=LED_COUNT;$("customOffset").value=OFFSET;$("customDensity").value=1000/SPACING;$("customActive").value=MAX_ACTIVE;
+ $("ledGeometry").textContent=LED_COUNT+" LEDs · "+(1000/SPACING).toFixed(2)+" LEDs/m · LED #1 offset "+OFFSET+" mm · up to "+MAX_ACTIVE+" active";
+ $("geometryStatus").textContent="Target: "+$("ledGeometry").textContent;
+}
+function setHardware(a,ls=leds){
+ const issue=hardwareIssue(ls,a);if(issue)throw Error(issue);
+ targetArm={...a};LED_COUNT=a.ledCount;OFFSET=a.offsetMm;SPACING=a.spacingMm;MAX_ACTIVE=a.maxActiveLeds;
+ syncHardware();
+}
+function inferredHardware(a,ls){
+ const preset=Object.values(PROFILES).find(p=>sameGeometry(p,a));
+ return preset?{...preset}:{...geometryOf(a),maxActiveLeds:Math.min(a.ledCount,Math.max(10,ls.length))};
+}
+
 const $=id=>document.getElementById(id);
 let nextLedLabel=2;
 let leds=[{index:1,color:"#ff0000",brightness:40,labelId:1}];
@@ -234,6 +280,7 @@ function renderPreviewFilters(){
  }
 }
 function renderLEDs(){
+ syncHardware();
  const root=$("leds");root.replaceChildren();
  leds.forEach((led,pos)=>{
   const div=document.createElement("div");div.className="led";
@@ -263,7 +310,7 @@ function renderLEDs(){
   const brightRow=document.createElement("div");brightRow.className="row";brightRow.append(brightLabel,brightness);div.append(brightRow);
   root.append(div);
  });
- $("add").disabled=leds.length>=MAX_ACTIVE;renderPreviewFilters();refreshEffectUI();
+ $("add").disabled=leds.length>=Math.min(MAX_ACTIVE,LED_COUNT);renderPreviewFilters();refreshEffectUI();
 }
 function suggestedPatternName(){return ($("mode").value==="symmetry"?"SYM":"CR")+"-S"+$("s").value+"-R"+$("r").value;}
 function updateSuggestedName(){$("suggestedPatternName").textContent=suggestedPatternName();}
@@ -397,11 +444,11 @@ function validate(p){
  if(![p.symmetry,p.revolutions].every(v=>Number.isInteger(v)&&v>=1&&v<=100))throw Error("Invalid S/R values");
  if(!Number.isFinite(p.mainRadiusMm)||p.mainRadiusMm<1||p.mainRadiusMm>2000)throw Error("Invalid radius");
  if(!Number.isFinite(p.exposureSeconds)||p.exposureSeconds<0.1||p.exposureSeconds>3600)throw Error("Invalid exposure");
- if(!p.ledArm||p.ledArm.ledCount!==LED_COUNT||Math.abs(p.ledArm.offsetMm-OFFSET)>0.1||Math.abs(p.ledArm.spacingMm-SPACING)>0.1)throw Error("LED Arm configuration is incompatible");
- if(!Array.isArray(p.leds)||p.leds.length<1||p.leds.length>MAX_ACTIVE)throw Error("Invalid LED count");
+ if(!validGeometry(p.ledArm))throw Error("Invalid reference arm geometry");
+ if(!Array.isArray(p.leds)||p.leds.length<1||p.leds.length>p.ledArm.ledCount)throw Error("Invalid LED count");
  const used=new Set();
  for(const l of p.leds){
-  if(!Number.isInteger(l.index)||l.index<1||l.index>LED_COUNT||used.has(l.index))throw Error("Invalid or duplicate LED index");
+  if(!Number.isInteger(l.index)||l.index<1||l.index>p.ledArm.ledCount||used.has(l.index))throw Error("Invalid or duplicate LED index");
   if(typeof l.color!=="string"||!/^#[0-9a-fA-F]{6}$/.test(l.color))throw Error("Invalid LED color");
   if(!Number.isInteger(l.brightness)||l.brightness<0||l.brightness>100)throw Error("Invalid LED brightness");
   used.add(l.index);
@@ -412,8 +459,8 @@ function convertV2(p){
  const m=p.motion,a=p.referenceLedArm;
  if(!m||!a||!Array.isArray(p.events)||!Array.isArray(p.leds))throw Error("Incomplete version 2 pattern");
  if(!["cw","ccw"].includes(m.direction)||!Number.isFinite(m.offsetAngleDeg)||Math.abs(m.offsetAngleDeg)>360)throw Error("Invalid offset or direction");
- if(a.ledCount!==LED_COUNT||Math.abs(a.offsetMm-OFFSET)>0.1||Math.abs(a.spacingMm-SPACING)>0.1)throw Error("Reference LED arm is incompatible with the current designer");
- const legacy={schemaVersion:1,name:p.name,mode:m.mode,symmetry:m.symmetry,revolutions:m.revolutions,mainRadiusMm:p.designRadiusMm,exposureSeconds:Number($("exposure").value),ledArm:{ledCount:LED_COUNT,offsetMm:OFFSET,spacingMm:SPACING},leds:p.leds};
+ if(!validGeometry(a))throw Error("Invalid reference LED arm geometry");
+ const legacy={schemaVersion:1,name:p.name,mode:m.mode,symmetry:m.symmetry,revolutions:m.revolutions,mainRadiusMm:p.designRadiusMm,exposureSeconds:p.exposureSeconds??Number($("exposure").value),ledArm:geometryOf(a),leds:p.leds};
  validate(legacy);
  return legacy;
 }
@@ -421,8 +468,9 @@ function exportV2(){
  const p=pattern();validate(p);
  return {schemaVersion:2,type:"pattern",name:p.name,designRadiusMm:p.mainRadiusMm,exposureSeconds:p.exposureSeconds,referenceLedArm:{...p.ledArm},motion:{mode:p.mode,symmetry:p.symmetry,revolutions:p.revolutions,direction:preservedDirection,offsetAngleDeg:Number($("startAngle").value)},leds:p.leds,events:JSON.parse(JSON.stringify(preservedEvents))};
 }
-function load(p){
+function load(p,hardware=targetArm){
  validate(p);
+ setHardware(hardware,p.leds);
  $("name").value=p.name;$("mode").value=p.mode;$("s").value=p.symmetry;$("r").value=p.revolutions;
  $("radius").value=p.mainRadiusMm;$("exposure").value=p.exposureSeconds;
  nextLedLabel=1;
@@ -634,7 +682,7 @@ $("effectFade").addEventListener("input",()=>{
  if(selectedEffect){selectedEffect.fade=Number($("effectFade").value);draw();}
 });
 $("effectBrightness").addEventListener("input",()=>{$("effectBrightnessValue").textContent=$("effectBrightness").value+"%";if(selectedEffect){selectedEffect.brightness=Number($("effectBrightness").value);draw();}});
-$("add").onclick=()=>{if(leds.length>=MAX_ACTIVE)return;const used=new Set(leds.map(l=>l.index));let i=1;while(used.has(i))i++;leds.unshift({index:i,color:"#ffffff",brightness:40,labelId:nextLedLabel++});renderLEDs();draw();};
+$("add").onclick=()=>{if(leds.length>=Math.min(MAX_ACTIVE,LED_COUNT))return;const used=new Set(leds.map(l=>l.index));let i=1;while(used.has(i))i++;leds.unshift({index:i,color:"#ffffff",brightness:40,labelId:nextLedLabel++});renderLEDs();draw();};
 document.querySelectorAll("button[data-field][data-delta]").forEach(button=>{
  button.onclick=()=>{
   const input=$(button.dataset.field);
@@ -646,14 +694,14 @@ document.querySelectorAll("button[data-field][data-delta]").forEach(button=>{
  };
 });
 for(const id of ["mode","s","r","radius","exposure","startAngle"])$(id).addEventListener("input",()=>{draw();refreshEffectUI();});
-$("reset").onclick=()=>{if(!confirm("Start a new pattern? Unsaved changes will be lost."))return;load({schemaVersion:1,name:"New Pattern",mode:"symmetry",symmetry:5,revolutions:3,mainRadiusMm:380,exposureSeconds:20,ledArm:{ledCount:18,offsetMm:80,spacingMm:SPACING},leds:[{index:1,color:"#ff0000",brightness:40}]});message("New pattern ready");};
+$("reset").onclick=()=>{if(!confirm("Start a new pattern? Unsaved changes will be lost."))return;load({schemaVersion:1,name:"New Pattern",mode:"symmetry",symmetry:5,revolutions:3,mainRadiusMm:380,exposureSeconds:20,ledArm:geometryOf(targetArm),leds:[{index:1,color:"#ff0000",brightness:40}]});message("New pattern ready");};
 $("exportV2").onclick=()=>{
  try{
   const p=exportV2(),blob=new Blob([JSON.stringify(p,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download=(p.name.replace(/[^a-zA-Z0-9_-]+/g,"-").slice(0,48)||"pattern")+"-pat-v2.json";
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  message("Version 2 pattern export requested. Current SpiraLight firmware requires v1.");
+  message("Version 2 pattern exported. Only supported solid color effects can execute on current firmware.");
  }catch(e){message(e.message,true);}
 };
 $("importButton").onclick=()=>$("importFile").click();
@@ -664,7 +712,7 @@ $("importFile").onchange=async e=>{
   if(p.schemaVersion===2){
    const converted=convertV2(p);load(converted);
    preservedEvents=JSON.parse(JSON.stringify(p.events));preservedOffset=p.motion.offsetAngleDeg;$("startAngle").value=preservedOffset;preservedDirection=p.motion.direction;draw();refreshEffectUI();
-   message(preservedEvents.length||preservedOffset!==0||preservedDirection!=="cw"?"Version 2 opened; advanced events preserved but not shown in preview.":"Version 2 pattern opened.");
+   message("Version 2 opened on selected hardware; effects preserved. Export uses selected target geometry.");
   }else{load(p);message("Version 1 pattern opened.");}}
  catch(err){message("Cannot open pattern: "+err.message,true);}
  finally{e.target.value="";}
@@ -709,7 +757,7 @@ function restoreEditor(snapshot,radius){
  const converted=convertV2(snapshot.pattern);
  converted.mainRadiusMm=radius===undefined?snapshot.pattern.designRadiusMm:radius;
  converted.exposureSeconds=snapshot.exposure;
- load(converted);
+ load(converted,snapshot.hardware||inferredHardware(converted.ledArm,converted.leds));
  preservedEvents=JSON.parse(JSON.stringify(snapshot.pattern.events));
  preservedOffset=snapshot.pattern.motion.offsetAngleDeg;$("startAngle").value=preservedOffset;
  preservedDirection=snapshot.pattern.motion.direction;
@@ -794,7 +842,7 @@ $("compositionFile").onchange=async e=>{
   converted.mainRadiusMm=first.mainRadiusMm;
   converted.exposureSeconds=c.exposureSeconds;
   validate(converted);
-  load(converted);
+  load(converted,inferredHardware(converted.ledArm,converted.leds));
   preservedEvents=JSON.parse(JSON.stringify(first.pattern.events));
   preservedOffset=first.pattern.motion.offsetAngleDeg;$("startAngle").value=preservedOffset;
   preservedDirection=first.pattern.motion.direction;
@@ -822,7 +870,7 @@ $("exportComposition").onclick=()=>{
   message("Composition v2 export requested.");
  }catch(err){message("Cannot export Composition: "+err.message,true);}
 };
-const DESIGNER_VERSION="0.6.27";
+const DESIGNER_VERSION="0.6.28";
 $("checkUpdates").onclick=async()=>{
  const status=$("updateStatus"),button=$("checkUpdates");
  button.disabled=true;status.textContent="Checking for updates…";
@@ -847,6 +895,16 @@ $("checkUpdates").onclick=async()=>{
   location.replace("./index.html?version="+encodeURIComponent(match[1])+"&refresh="+Date.now());
  }catch(e){status.textContent="Update failed: "+e.message;}
  finally{button.disabled=false;}
+};
+$("profile").onchange=()=>{
+ const key=$("profile").value;
+ if(key==="custom"){$("customProfile").hidden=false;return;}
+ try{setHardware(PROFILES[key]);renderLEDs();draw();message("Target hardware updated; LED indices and effects retained.");}
+ catch(e){syncHardware();message(e.message,true);}
+};
+$("applyProfile").onclick=()=>{
+ try{setHardware({ledCount:Number($("customCount").value),offsetMm:Number($("customOffset").value),spacingMm:1000/Number($("customDensity").value),maxActiveLeds:Number($("customActive").value)});renderLEDs();draw();message("Custom hardware applied; LED indices and effects retained.");}
+ catch(e){message(e.message,true);}
 };
 renderLEDs();draw();
 // Service worker registration intentionally disabled in experimental preview.
