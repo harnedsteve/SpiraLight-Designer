@@ -751,7 +751,7 @@ function drawComposition(){
 }
 $("arm2Radius").addEventListener("input",drawComposition);
 function captureEditor(){
- return {pattern:exportV2(),exposure:Number($("exposure").value)};
+ return {pattern:exportV2(),exposure:Number($("exposure").value),hardware:{...targetArm}};
 }
 function restoreEditor(snapshot,radius){
  const converted=convertV2(snapshot.pattern);
