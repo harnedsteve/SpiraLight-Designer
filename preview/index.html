@@ -49,7 +49,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 .led-color-well:focus-within{outline:2px solid #245fba;outline-offset:3px}
 </style></head>
 <body><div style="background:#fff1b8;color:#333;padding:10px;text-align:center">Experimental preview — not the published Designer. <a href="../">Open stable version</a></div><h1>SpiraLight — Offline Pattern Designer</h1>
-<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.6.32</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
+<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.6.33</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
 <div class="card"><h2>LED arm hardware</h2>
 <div class="row"><label for="profile">Target arm</label><select id="profile"><option value="esp32">ESP32-S3 · 20 LEDs</option><option value="pixelblaze">Legacy Pixelblaze · 18 LEDs</option><option value="custom">Custom geometry</option></select></div>
 <div id="customProfile" hidden>
@@ -78,7 +78,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 <button id="importButton">Open JSON</button>
 <input id="importFile" type="file" accept=".json,application/json" hidden>
 <button id="reset">New Pattern</button>
-<p><small>Export reusable version 2 patterns. Existing version 1 files can still be opened. MKS v0.1.29 or later supports solid position-based color effects without fade. Gradients are supported by MKS v0.1.32 and LED v0.1.14. Centered flash bursts with dark gaps at both ends require MKS v0.1.35 and LED v0.1.17. Other experimental effects are not yet supported.</small></p>
+<p><small>Export reusable version 2 patterns. Existing version 1 files can still be opened. MKS v0.1.37 and LED v0.1.19 support solid colors, gradients, flash bursts, brightness pulses and fading (24 effects, 4 KB compact event JSON). Larger brush collections are being tested with MKS v0.1.38 and LED v0.1.20 (256 effects, 48 KB compact event JSON).</small></p>
 <div id="status" role="status" aria-live="polite"></div></div>
 <div class="card" id="compositionPanel"><h2>Composition preview (experimental)</h2>
 <small>Arm 1 uses the pattern currently in the editor. Arm 2 uses a separate saved Pattern v2 file. Each arm has its own Main Arm radius; exposure and Main Arm rotation are shared. This preview assumes the second arm is opposite the first (180°).</small>
@@ -731,17 +731,18 @@ for(const id of ["mode","s","r","radius","exposure","startAngle"])$(id).addEvent
 $("reset").onclick=()=>{if(!confirm("Start a new pattern? Unsaved changes will be lost."))return;load({schemaVersion:1,name:"New Pattern",mode:"symmetry",symmetry:5,revolutions:3,mainRadiusMm:380,exposureSeconds:20,ledArm:geometryOf(targetArm),leds:[{index:1,color:"#ff0000",brightness:40}]});message("New pattern ready");};
 $("exportV2").onclick=()=>{
  try{
-  const p=exportV2(),blob=new Blob([JSON.stringify(p,null,2)],{type:"application/json"});
+  const p=exportV2(),eventBytes=new TextEncoder().encode(JSON.stringify(p.events)).length;
+  const blob=new Blob([JSON.stringify(p,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download=(p.name.replace(/[^a-zA-Z0-9_-]+/g,"-").slice(0,48)||"pattern")+"-pat-v2.json";
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  message("Version 2 pattern exported. Check firmware compatibility before execution.");
+  message("Version 2 pattern exported: "+p.events.length+" effects, "+eventBytes+" compact effect bytes."+(p.events.length>256||eventBytes>49152||blob.size>131072?" Exceeds current hardware test limits.":" Check firmware compatibility before execution."),p.events.length>256||eventBytes>49152||blob.size>131072);
  }catch(e){message(e.message,true);}
 };
 $("importButton").onclick=()=>$("importFile").click();
 $("importFile").onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
- try{if(file.size>30000)throw Error("File exceeds 30000 bytes");
+ try{if(file.size>131072)throw Error("File exceeds 128 KB");
   const p=JSON.parse(await file.text());
   if(p.schemaVersion===2){
    const converted=convertV2(p);load(converted);
@@ -848,7 +849,7 @@ $("clearArm2").onclick=()=>{arm2Pattern=null;$("arm2Status").textContent="No sec
 $("arm2File").onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
  try{
-  if(file.size>30000)throw Error("File too large");
+  if(file.size>262144)throw Error("Composition file exceeds 256 KB");
   const p=JSON.parse(await file.text());
   convertV2(p);
   arm2Pattern=p;$("arm2Radius").value=p.designRadiusMm;drawComposition();message("Arm 2 pattern loaded.");
@@ -904,7 +905,7 @@ $("exportComposition").onclick=()=>{
   message("Composition v2 export requested.");
  }catch(err){message("Cannot export Composition: "+err.message,true);}
 };
-const DESIGNER_VERSION="0.6.32";
+const DESIGNER_VERSION="0.6.33";
 $("checkUpdates").onclick=async()=>{
  const status=$("updateStatus"),button=$("checkUpdates");
  button.disabled=true;status.textContent="Checking for updates…";
