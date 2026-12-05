@@ -10,10 +10,6 @@ small{color:#555}.card{background:white;padding:16px;border-radius:12px;margin:1
 .effect-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin:12px 0}
 .effect-field{display:flex;flex-direction:column;gap:5px;min-width:0}
 .effect-field select{width:100%;min-width:0}
-.effect-color input,#effectEndColor{width:72px;height:46px;padding:4px}
-#effectEndColor{appearance:none;-webkit-appearance:none;background:var(--end-color,#ff00ff)}
-#effectEndColor::-webkit-color-swatch-wrapper{padding:0}
-#effectEndColor::-webkit-color-swatch{border:0}
 .effect-controls #newEffect{min-height:46px}
 .effect-slider input{flex:1;min-width:0}
 .effect-slider button{min-width:44px;min-height:44px;margin:0}
@@ -53,7 +49,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 .led-color-well:focus-within{outline:2px solid #245fba;outline-offset:3px}
 </style></head>
 <body><div style="background:#fff1b8;color:#333;padding:10px;text-align:center">Experimental preview — not the published Designer. <a href="../">Open stable version</a></div><h1>SpiraLight — Offline Pattern Designer</h1>
-<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.6.29</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
+<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.6.30</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
 <div class="card"><h2>LED arm hardware</h2>
 <div class="row"><label for="profile">Target arm</label><select id="profile"><option value="esp32">ESP32-S3 · 20 LEDs</option><option value="pixelblaze">Legacy Pixelblaze · 18 LEDs</option><option value="custom">Custom geometry</option></select></div>
 <div id="customProfile" hidden>
@@ -73,7 +69,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 <div class="row"><span>LED Arm speed</span><strong id="ledPeriod"></strong></div></div>
 <div class="layout"><section class="card"><h2>Preview</h2><div class="row"><button type="button" id="pinPreview" aria-pressed="false">Pin preview</button></div><div class="row"><label><input id="brushMode" type="checkbox"> Brush color</label></div>
 <div id="brushControls" hidden><label>Color <input id="brushColor" type="color" value="#00ffff"></label><label>Width (px) <input id="brushWidth" type="number" inputmode="numeric" min="8" max="100" value="24"></label><label>Brightness (%) <input id="brushBrightness" type="number" inputmode="numeric" min="0" max="100" value="40"></label></div>
-<canvas id="preview" width="600" height="600"></canvas><small id="brushStatus" role="status" hidden></small><aside id="pinnedPreview" hidden aria-label="Pinned pattern preview"><canvas id="pinnedCanvas" width="600" height="600"></canvas><div class="pin-actions"><button type="button" id="expandPreview">Expand</button><button type="button" id="unpinPreview">Unpin</button></div></aside><div id="previewFilters" class="preview-filters" role="group" aria-label="LED paths in preview"></div><h3>Visual color effects (prototype)</h3><small>Choose an LED, then tap its path. The tap sets the center; adjust position and width below. Symmetry repeats the highlight on all petals. At crossings, refine the selection with the position slider.</small><div class="effect-controls"><div class="effect-field"><label for="effectSelect">Select effect</label><select id="effectSelect"></select></div><button type="button" id="newEffect">New Effect</button><div class="effect-field"><label for="effectLed">Effect LED</label><select id="effectLed"></select></div><div class="effect-field effect-color"><label id="effectColorLabel" for="effectColor">Color</label><input id="effectColor" type="color" value="#00ffff"></div></div><div class="row"><label for="effectRepeat"><input id="effectRepeat" type="checkbox" checked> Apply to all petals</label></div><label for="effectPosition">Position along petal</label><div class="row effect-slider"><button type="button" id="effectMinus" aria-label="Decrease effect position">−</button><input id="effectPosition" type="range" min="0" max="1000" value="500"><button type="button" id="effectPlus" aria-label="Increase effect position">+</button></div><div class="row"><label for="effectType">Effect type</label><select id="effectType"><option value="visual-path-color">Solid color</option><option value="visual-path-gradient">Color gradient</option><option value="visual-path-flash">Flash burst</option><option value="visual-path-pulse">Brightness pulse</option></select></div><div id="flashOptions" hidden><div class="row"><label for="flashCount">Flash count</label><input id="flashCount" type="number" min="1" max="12" value="3"></div><div class="row"><label for="flashDuty">Lit per flash (%)</label><input id="flashDuty" type="number" min="5" max="95" value="50"></div></div><div id="gradientEnd" hidden><div class="row"><label><input id="middleStop" type="checkbox"> Add middle color</label></div><div id="middleOptions" hidden><div class="row"><label for="middleColor">Middle color</label><input id="middleColor" type="color" value="#ffaa00"></div><div class="row"><label for="middlePosition">Middle position (%)</label><input id="middlePosition" type="range" min="5" max="95" value="50"></div></div><div class="row"><label id="effectEndColorLabel" for="effectEndColor">End color</label><input id="effectEndColor" type="color" value="#ff00ff"></div><label for="effectEndBrightness"><span id="effectEndBrightnessLabel">End brightness</span> (<output id="effectEndBrightnessValue">40%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="effectEndBrightness" data-step="-1" aria-label="Decrease end brightness">−</button><input id="effectEndBrightness" type="range" min="0" max="100" value="40"><button type="button" data-effect-slider="effectEndBrightness" data-step="1" aria-label="Increase end brightness">+</button></div></div><label for="effectWidth">Effect width</label><div class="row effect-slider"><button type="button" data-effect-slider="effectWidth" data-step="-1" aria-label="Decrease effect width">−</button><input id="effectWidth" type="range" min="2" max="400" value="80"><button type="button" data-effect-slider="effectWidth" data-step="1" aria-label="Increase effect width">+</button></div><div class="row"><small id="effectAdjustStatus">Tap a path to create an effect.</small></div><label for="effectBrightness"><span id="effectBrightnessLabel">Effect brightness</span>: <output id="effectBrightnessValue">100%</output></label><div class="row effect-slider"><button type="button" data-effect-slider="effectBrightness" data-step="-1" aria-label="Decrease effect brightness">−</button><input id="effectBrightness" type="range" min="0" max="100" value="100"><button type="button" data-effect-slider="effectBrightness" data-step="1" aria-label="Increase effect brightness">+</button></div><small>0% or black turns the LED off during the effect.</small><label for="effectFade">Effect fade (<output id="effectFadeValue" for="effectFade">0%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="effectFade" data-step="-1" aria-label="Decrease effect fade">−</button><input id="effectFade" type="range" min="0" max="100" value="0" aria-describedby="effectFadeHelp"><button type="button" data-effect-slider="effectFade" data-step="1" aria-label="Increase effect fade">+</button></div><small id="effectFadeHelp">0% gives a hard edge. At 100%, the effect reaches full strength only at its center.</small><button type="button" id="undoEffect">Undo effect</button><button type="button" id="clearEffects">Clear effects</button><small id="effectStatus"></small></section>
+<canvas id="preview" width="600" height="600"></canvas><small id="brushStatus" role="status" hidden></small><aside id="pinnedPreview" hidden aria-label="Pinned pattern preview"><canvas id="pinnedCanvas" width="600" height="600"></canvas><div class="pin-actions"><button type="button" id="expandPreview">Expand</button><button type="button" id="unpinPreview">Unpin</button></div></aside><div id="previewFilters" class="preview-filters" role="group" aria-label="LED paths in preview"></div><h3>Visual color effects (prototype)</h3><small>Choose an LED, then tap its path. The tap sets the center; adjust position and width below. Symmetry repeats the highlight on all petals. At crossings, refine the selection with the position slider.</small><div class="effect-controls"><div class="effect-field"><label for="effectSelect">Select effect</label><select id="effectSelect"></select></div><button type="button" id="newEffect">New Effect</button><div class="effect-field"><label for="effectLed">Effect LED</label><select id="effectLed"></select></div><div class="effect-field effect-color"><label id="effectColorLabel" for="effectColor">Color</label><input id="effectColor" type="color" value="#00ffff"></div></div><div class="row"><label for="effectRepeat"><input id="effectRepeat" type="checkbox" checked> Apply to all petals</label></div><label for="effectPosition">Position along petal</label><div class="row effect-slider"><button type="button" id="effectMinus" aria-label="Decrease effect position">−</button><input id="effectPosition" type="range" min="0" max="1000" value="500"><button type="button" id="effectPlus" aria-label="Increase effect position">+</button></div><div class="row"><label for="effectType">Effect type</label><select id="effectType"><option value="visual-path-color">Solid color</option><option value="visual-path-gradient">Color gradient</option><option value="visual-path-flash">Flash burst</option><option value="visual-path-pulse">Brightness pulse</option></select></div><div id="flashOptions" hidden><div class="row"><label for="flashCount">Flash count</label><input id="flashCount" type="number" min="1" max="12" value="3"></div><div class="row"><label for="flashDuty">Lit per flash (%)</label><input id="flashDuty" type="number" min="5" max="95" value="50"></div></div><div id="gradientEnd" hidden><div class="row"><label><input id="middleStop" type="checkbox"> Add middle color</label></div><div id="middleOptions" hidden><div class="row"><label for="middleColor">Middle color</label><input id="middleColor" type="color" value="#ffaa00"></div><label for="middlePosition">Middle position (<output id="middlePositionValue" for="middlePosition">50%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="middlePosition" data-step="-1" aria-label="Decrease middle position">−</button><input id="middlePosition" type="range" min="5" max="95" value="50"><button type="button" data-effect-slider="middlePosition" data-step="1" aria-label="Increase middle position">+</button></div><small>Middle brightness: <output id="middleBrightnessValue">40%</output> (calculated from start and end brightness; black is off).</small></div><div class="row"><label id="effectEndColorLabel" for="effectEndColor">End color</label><input id="effectEndColor" type="color" value="#ff00ff"></div><label for="effectEndBrightness"><span id="effectEndBrightnessLabel">End brightness</span> (<output id="effectEndBrightnessValue">40%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="effectEndBrightness" data-step="-1" aria-label="Decrease end brightness">−</button><input id="effectEndBrightness" type="range" min="0" max="100" value="40"><button type="button" data-effect-slider="effectEndBrightness" data-step="1" aria-label="Increase end brightness">+</button></div></div><label for="effectWidth">Effect width</label><div class="row effect-slider"><button type="button" data-effect-slider="effectWidth" data-step="-1" aria-label="Decrease effect width">−</button><input id="effectWidth" type="range" min="2" max="400" value="80"><button type="button" data-effect-slider="effectWidth" data-step="1" aria-label="Increase effect width">+</button></div><div class="row"><small id="effectAdjustStatus">Tap a path to create an effect.</small></div><label for="effectBrightness"><span id="effectBrightnessLabel">Effect brightness</span>: <output id="effectBrightnessValue">100%</output></label><div class="row effect-slider"><button type="button" data-effect-slider="effectBrightness" data-step="-1" aria-label="Decrease effect brightness">−</button><input id="effectBrightness" type="range" min="0" max="100" value="100"><button type="button" data-effect-slider="effectBrightness" data-step="1" aria-label="Increase effect brightness">+</button></div><small>0% or black turns the LED off during the effect.</small><label for="effectFade">Effect fade (<output id="effectFadeValue" for="effectFade">0%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="effectFade" data-step="-1" aria-label="Decrease effect fade">−</button><input id="effectFade" type="range" min="0" max="100" value="0" aria-describedby="effectFadeHelp"><button type="button" data-effect-slider="effectFade" data-step="1" aria-label="Increase effect fade">+</button></div><small id="effectFadeHelp">0% gives a hard edge. At 100%, the effect reaches full strength only at its center.</small><button type="button" id="undoEffect">Undo effect</button><button type="button" id="clearEffects">Clear effects</button><small id="effectStatus"></small></section>
 <section class="card"><h2>LEDs</h2><small id="ledGeometry"></small><button id="add">Add LED</button><div id="leds"></div></section></div>
 <div class="card"><h2>Pattern files</h2>
 <div class="row"><label for="name">Pattern name</label><input id="name" type="text" maxlength="48" value="New Pattern"></div>
@@ -82,7 +78,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 <button id="importButton">Open JSON</button>
 <input id="importFile" type="file" accept=".json,application/json" hidden>
 <button id="reset">New Pattern</button>
-<p><small>Export reusable version 2 patterns. Existing version 1 files can still be opened. MKS v0.1.29 or later supports solid position-based color effects without fade; other experimental effects are not yet supported.</small></p>
+<p><small>Export reusable version 2 patterns. Existing version 1 files can still be opened. MKS v0.1.29 or later supports solid position-based color effects without fade. Gradient support is being tested in MKS v0.1.32 and LED firmware v0.1.14. Other experimental effects are not yet supported.</small></p>
 <div id="status" role="status" aria-live="polite"></div></div>
 <div class="card" id="compositionPanel"><h2>Composition preview (experimental)</h2>
 <small>Arm 1 uses the pattern currently in the editor. Arm 2 uses a separate saved Pattern v2 file. Each arm has its own Main Arm radius; exposure and Main Arm rotation are shared. This preview assumes the second arm is opposite the first (180°).</small>
@@ -207,7 +203,31 @@ function effectTarget(){
 function showEffectBrightness(brightness){
  $("effectBrightness").value=String(brightness);
  $("effectBrightnessValue").textContent=$("effectBrightness").value+"%";
+ updateMiddleReadout();
 }
+// Use the same independent swatch as the validated base LED color control.
+function installEffectSwatch(id){
+ const input=$(id),well=document.createElement("span");
+ well.className="led-color-well";
+ input.parentNode.insertBefore(well,input);well.append(input);
+ const sync=()=>{well.style.backgroundColor=input.value;input.title=input.value;};
+ input.addEventListener("input",sync);input.addEventListener("change",sync);sync();
+}
+function syncEffectSwatches(){
+ for(const id of ["effectColor","middleColor","effectEndColor","brushColor"]){
+  const input=$(id);
+  if(input.parentElement.classList.contains("led-color-well")){
+   input.parentElement.style.backgroundColor=input.value;input.title=input.value;
+  }
+ }
+}
+function updateMiddleReadout(){
+ $("middlePositionValue").textContent=$("middlePosition").value+"%";
+ const start=$("effectColor").value.toLowerCase()==="#000000"?0:Number($("effectBrightness").value);
+ const end=$("effectEndColor").value.toLowerCase()==="#000000"?0:Number($("effectEndBrightness").value);
+ $("middleBrightnessValue").textContent=($("middleColor").value.toLowerCase()==="#000000"?0:(start+end)/2)+"%";
+}
+for(const id of ["effectColor","middleColor","effectEndColor","brushColor"])installEffectSwatch(id);
 function showGradientControls(){
  const kind=$("effectType").value;
  const gradient=kind===GRADIENT_KIND;
@@ -218,7 +238,8 @@ function showGradientControls(){
  $("effectFade").disabled=kind==="visual-path-pulse"||kind==="visual-path-flash";
  document.querySelectorAll('[data-effect-slider="effectFade"]').forEach(button=>button.disabled=$("effectFade").disabled);
  $("gradientEnd").hidden=!gradient;
- $("effectEndColor").style.setProperty("--end-color",$("effectEndColor").value);
+ syncEffectSwatches();
+ updateMiddleReadout();
  $("effectColorLabel").textContent=gradient?"Start color":"Color";
  $("effectEndBrightnessValue").textContent=$("effectEndBrightness").value+"%";
 }
@@ -232,6 +253,7 @@ function refreshEffectUI(preferredIndex=null){
  if(leds.some(l=>String(l.index)===old))sel.value=old;else if(selectedEffect&&leds.some(l=>l.index===selectedEffect.ledIndex))sel.value=String(selectedEffect.ledIndex);
  $("effectStatus").textContent=" "+effects().length+" effects · experimental types require firmware support";
  const e=creatingEffect?null:selectedEffect;
+ if(e)$("effectColor").value=e.color;
  $("effectType").value=e?.kind??EFFECT_KIND;
  $("flashCount").value=e?.flashCount??3;
  $("flashDuty").value=e?.flashDuty??50;
@@ -249,6 +271,7 @@ function refreshEffectUI(preferredIndex=null){
   $("effectRepeat").checked=!!e.repeat;
  }else{
   $("effectWidth").value="80";
+  $("effectRepeat").checked=$("mode").value==="symmetry";
  }
  showEffectBrightness(Number.isFinite(e?.brightness)?e.brightness:(effectTarget()?.brightness??0));
  $("effectFade").value=String(e?.fade??0);
@@ -620,7 +643,7 @@ $("preview").addEventListener("click",ev=>{
  preservedEvents.push(selectedEffect);creatingEffect=false;draw();refreshEffectUI(led.index);
 });
 $("newEffect").onclick=()=>{creatingEffect=true;selectedEffect=null;refreshEffectUI();};
-$("effectSelect").addEventListener("change",()=>{const i=$("effectSelect").value;if(i==="new"){creatingEffect=true;selectedEffect=null;}else{selectedEffect=effects()[Number(i)]||null;creatingEffect=false;}refreshEffectUI(selectedEffect?.ledIndex??null);if(selectedEffect){$("effectColor").value=selectedEffect.color;} });
+$("effectSelect").addEventListener("change",()=>{const i=$("effectSelect").value;if(i==="new"){creatingEffect=true;selectedEffect=null;}else{selectedEffect=effects()[Number(i)]||null;creatingEffect=false;}refreshEffectUI(selectedEffect?.ledIndex??null);});
 $("undoEffect").onclick=()=>{
  for(let i=preservedEvents.length-1;i>=0;i--){
   const event=preservedEvents[i];
@@ -687,12 +710,12 @@ for(const id of ["effectType","effectEndColor","effectEndBrightness","flashCount
   if(selectedEffect){applyGradientSettings(selectedEffect);draw();}
  });
 }
-$("effectColor").addEventListener("input",()=>{if(selectedEffect){selectedEffect.color=$("effectColor").value;draw();}});
+$("effectColor").addEventListener("input",()=>{updateMiddleReadout();if(selectedEffect){selectedEffect.color=$("effectColor").value;draw();}});
 $("effectFade").addEventListener("input",()=>{
  $("effectFadeValue").textContent=$("effectFade").value+"%";
  if(selectedEffect){selectedEffect.fade=Number($("effectFade").value);draw();}
 });
-$("effectBrightness").addEventListener("input",()=>{$("effectBrightnessValue").textContent=$("effectBrightness").value+"%";if(selectedEffect){selectedEffect.brightness=Number($("effectBrightness").value);draw();}});
+$("effectBrightness").addEventListener("input",()=>{$("effectBrightnessValue").textContent=$("effectBrightness").value+"%";updateMiddleReadout();if(selectedEffect){selectedEffect.brightness=Number($("effectBrightness").value);draw();}});
 $("add").onclick=()=>{if(leds.length>=Math.min(MAX_ACTIVE,LED_COUNT))return;const used=new Set(leds.map(l=>l.index));let i=1;while(used.has(i))i++;leds.unshift({index:i,color:"#ffffff",brightness:40,labelId:nextLedLabel++});renderLEDs();draw();};
 document.querySelectorAll("button[data-field][data-delta]").forEach(button=>{
  button.onclick=()=>{
@@ -712,7 +735,7 @@ $("exportV2").onclick=()=>{
   const url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download=(p.name.replace(/[^a-zA-Z0-9_-]+/g,"-").slice(0,48)||"pattern")+"-pat-v2.json";
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  message("Version 2 pattern exported. Only supported solid color effects can execute on current firmware.");
+  message("Version 2 pattern exported. Check firmware compatibility before execution.");
  }catch(e){message(e.message,true);}
 };
 $("importButton").onclick=()=>$("importFile").click();
@@ -881,7 +904,7 @@ $("exportComposition").onclick=()=>{
   message("Composition v2 export requested.");
  }catch(err){message("Cannot export Composition: "+err.message,true);}
 };
-const DESIGNER_VERSION="0.6.29";
+const DESIGNER_VERSION="0.6.30";
 $("checkUpdates").onclick=async()=>{
  const status=$("updateStatus"),button=$("checkUpdates");
  button.disabled=true;status.textContent="Checking for updates…";
