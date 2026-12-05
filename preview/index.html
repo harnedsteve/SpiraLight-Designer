@@ -49,7 +49,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 .led-color-well:focus-within{outline:2px solid #245fba;outline-offset:3px}
 </style></head>
 <body><div style="background:#fff1b8;color:#333;padding:10px;text-align:center">Experimental preview — not the published Designer. <a href="../">Open stable version</a></div><h1>SpiraLight — Offline Pattern Designer</h1>
-<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.6.31</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
+<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.6.32</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
 <div class="card"><h2>LED arm hardware</h2>
 <div class="row"><label for="profile">Target arm</label><select id="profile"><option value="esp32">ESP32-S3 · 20 LEDs</option><option value="pixelblaze">Legacy Pixelblaze · 18 LEDs</option><option value="custom">Custom geometry</option></select></div>
 <div id="customProfile" hidden>
@@ -78,7 +78,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 <button id="importButton">Open JSON</button>
 <input id="importFile" type="file" accept=".json,application/json" hidden>
 <button id="reset">New Pattern</button>
-<p><small>Export reusable version 2 patterns. Existing version 1 files can still be opened. MKS v0.1.29 or later supports solid position-based color effects without fade. Gradients are supported by MKS v0.1.32 and LED v0.1.14. Dark-first flash bursts require MKS v0.1.34 and LED v0.1.16. Other experimental effects are not yet supported.</small></p>
+<p><small>Export reusable version 2 patterns. Existing version 1 files can still be opened. MKS v0.1.29 or later supports solid position-based color effects without fade. Gradients are supported by MKS v0.1.32 and LED v0.1.14. Centered flash bursts with dark gaps at both ends require MKS v0.1.35 and LED v0.1.17. Other experimental effects are not yet supported.</small></p>
 <div id="status" role="status" aria-live="polite"></div></div>
 <div class="card" id="compositionPanel"><h2>Composition preview (experimental)</h2>
 <small>Arm 1 uses the pattern currently in the editor. Arm 2 uses a separate saved Pattern v2 file. Each arm has its own Main Arm radius; exposure and Main Arm rotation are shared. This preview assumes the second arm is opposite the first (180°).</small>
@@ -167,7 +167,7 @@ function effectColor(led,t,S,symmetric,pathEffects){
   const progress=Math.max(0,Math.min(1,offset/width+0.5));
   if(e.kind==="visual-path-flash"){
    const phase=progress*(e.flashCount??3);
-   result=progress<1&&phase%1>=1-(e.flashDuty??50)/100?target:{color:"#000000",brightness:0};
+   result=progress<1&&phase%1>=(1-(e.flashDuty??50)/100)/2&&phase%1<(1+(e.flashDuty??50)/100)/2?target:{color:"#000000",brightness:0};
    continue;
   }
   if(e.kind==="visual-path-pulse"){
@@ -396,8 +396,8 @@ function drawLEDPath(ctx,led,S,symmetric,events,pointAt){
    }else if(e.kind==="visual-path-flash"){
     const count=e.flashCount??3;
     for(let flash=0;flash<count;flash++){
-     addSample(flash/count);
-     addSample((flash+1-(e.flashDuty??50)/100)/count);
+     addSample((flash+(1-(e.flashDuty??50)/100)/2)/count);
+     addSample((flash+(1+(e.flashDuty??50)/100)/2)/count);
     }
     addSample(1);
    }else{
@@ -904,7 +904,7 @@ $("exportComposition").onclick=()=>{
   message("Composition v2 export requested.");
  }catch(err){message("Cannot export Composition: "+err.message,true);}
 };
-const DESIGNER_VERSION="0.6.31";
+const DESIGNER_VERSION="0.6.32";
 $("checkUpdates").onclick=async()=>{
  const status=$("updateStatus"),button=$("checkUpdates");
  button.disabled=true;status.textContent="Checking for updates…";
