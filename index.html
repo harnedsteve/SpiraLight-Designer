@@ -23,9 +23,12 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 @media(max-width:520px){.parameter-row{display:block}.parameter-row>.stepper{justify-content:flex-start;margin-top:8px}.led .row{flex-wrap:wrap}}
 #status{min-height:1.5em;font-weight:600}#status.error{color:#a20d0d}
 @media(min-width:750px){.layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}.layout>.card{margin:0}}
+.led-color-well{display:inline-block;position:relative;width:72px;height:46px;box-sizing:border-box;border:1px solid #777;border-radius:6px;flex:none}
+.led-color-well input[type=color]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+.led-color-well:focus-within{outline:2px solid #245fba;outline-offset:3px}
 </style></head>
 <body><h1>SpiraLight — Offline Pattern Designer</h1>
-<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.7.0</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
+<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.7.1</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
 <div class="card"><h2>LED arm hardware</h2><div class="row"><label for="profile">Target arm</label><select id="profile"><option value="esp32">ESP32-S3 · 20 LEDs</option><option value="pixelblaze">Pixelblaze · 18 LEDs</option><option value="custom">Custom geometry</option></select></div><div id="customProfile" hidden><div class="row"><label for="customCount">LED count</label><input id="customCount" type="number" min="1" max="256" step="1"></div><div class="row"><label for="customOffset">First LED offset (mm)</label><input id="customOffset" type="number" min="0" max="2000" step="0.1"></div><div class="row"><label for="customSpacing">LED spacing (mm)</label><input id="customSpacing" type="number" min="1" max="1000" step="any"></div><div class="row"><label for="customActive">Maximum active LEDs</label><input id="customActive" type="number" min="1" max="256" step="1"></div><button id="applyProfile" type="button">Apply custom profile</button></div><p id="geometryStatus" role="status" aria-live="polite"></p><div class="row"><label for="conversionMethod">Optional conversion</label><select id="conversionMethod"><option value="indices">Preserve LED indices</option><option value="positions">Match physical positions</option></select></div><button id="convertGeometry" type="button">Convert to Target Arm</button><small>Loading and previewing a compatible pattern does not change its reference geometry.</small></div><div class="card"><div class="row"><label for="mode">Mode</label><select id="mode"><option value="symmetry">Symmetry Mode</option><option value="constant">Constant Ratio</option></select></div>
 <div class="row parameter-row"><label for="s">Symmetry / numerator (S)</label><div class="stepper"><button type="button" data-field="s" data-delta="-5" aria-label="Decrease Symmetry / numerator (S) by 5">−5</button><button type="button" data-field="s" data-delta="-1" aria-label="Decrease Symmetry / numerator (S) by 1">−1</button><input id="s" type="number" min="1" max="100" step="1" inputmode="numeric" value="5"><button type="button" data-field="s" data-delta="1" aria-label="Increase Symmetry / numerator (S) by 1">+1</button><button type="button" data-field="s" data-delta="5" aria-label="Increase Symmetry / numerator (S) by 5">+5</button></div></div>
 <div class="row parameter-row"><label for="r">Closure revolutions / denominator (R)</label><div class="stepper"><button type="button" data-field="r" data-delta="-5" aria-label="Decrease Closure revolutions / denominator (R) by 5">−5</button><button type="button" data-field="r" data-delta="-1" aria-label="Decrease Closure revolutions / denominator (R) by 1">−1</button><input id="r" type="number" min="1" max="100" step="1" inputmode="numeric" value="3"><button type="button" data-field="r" data-delta="1" aria-label="Increase Closure revolutions / denominator (R) by 1">+1</button><button type="button" data-field="r" data-delta="5" aria-label="Increase Closure revolutions / denominator (R) by 5">+5</button></div></div>
@@ -43,7 +46,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 <button id="importButton">Open JSON</button>
 <input id="importFile" type="file" accept=".json,.v2pat,application/json" hidden>
 <button id="reset">New Pattern</button>
-<p><small>Export reusable version 2 patterns. Existing version 1 files can still be opened. MKS v0.1.10 supports basic version 2 patterns; advanced lighting events and ESP32-S3 execution require future firmware.</small></p>
+<p><small>Export reusable version 2 patterns. Existing version 1 files can still be opened. Version 2 patterns can be imported by the Phone UI. MKS v0.1.29 or later supports solid position-based color effects without fade; the stable Designer preserves imported events but does not edit or preview them.</small></p>
 <div id="status" role="status" aria-live="polite"></div></div>
 <div class="card" id="compositionPanel"><h2>Composition preview (experimental)</h2>
 <small>Arm 1 uses the pattern currently in the editor. Arm 2 uses a separate saved Pattern v2 file. Each arm has its own Main Arm radius; exposure and Main Arm rotation are shared. This preview assumes the second arm is opposite the first (180°).</small>
@@ -124,8 +127,16 @@ function renderLEDs(){
   }
   minus.onclick=()=>changeIndex(-1);plus.onclick=()=>changeIndex(1);
   indexRow.append(indexLabel,minus,index,plus);div.append(indexRow);
-  const color=document.createElement("input");color.type="color";color.value=led.color;color.oninput=()=>{led.color=color.value;draw();};
-  const colorRow=document.createElement("div");colorRow.className="row";const colorLabel=document.createElement("label");colorLabel.textContent="Color";colorRow.append(colorLabel,color);div.append(colorRow);
+  const color=document.createElement("input");color.type="color";color.value=led.color;
+  // Render our own visible swatch, independent of the browser's native color well.
+  // Keep the native input in place for keyboard access and the system color picker.
+  const colorWell=document.createElement("span");colorWell.className="led-color-well";
+  colorWell.style.backgroundColor=led.color;
+  color.title=led.color; color.setAttribute("aria-label","Color for LED "+led.index);
+  const updateColor=()=>{led.color=color.value;colorWell.style.backgroundColor=led.color;color.title=led.color;draw();};
+  color.addEventListener("input",updateColor);color.addEventListener("change",updateColor);
+  colorWell.append(color);
+  const colorRow=document.createElement("div");colorRow.className="row";const colorLabel=document.createElement("label");colorLabel.textContent="Color";colorRow.append(colorLabel,colorWell);div.append(colorRow);
   const brightness=document.createElement("input");brightness.type="range";brightness.min=0;brightness.max=100;brightness.value=led.brightness;
   const brightLabel=document.createElement("span");brightLabel.textContent="Brightness "+led.brightness+"%";
   brightness.oninput=()=>{led.brightness=Number(brightness.value);brightLabel.textContent="Brightness "+led.brightness+"%";draw();};
@@ -497,7 +508,7 @@ $("exportComposition").onclick=()=>{
   message("Composition v2 export requested.");
  }catch(err){message("Cannot export Composition: "+err.message,true);}
 };
-const DESIGNER_VERSION="0.7.0";
+const DESIGNER_VERSION="0.7.1";
 $("checkUpdates").onclick=async()=>{
  const status=$("updateStatus"),button=$("checkUpdates");
  button.disabled=true;status.textContent="Checking for updates…";
