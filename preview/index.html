@@ -49,7 +49,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 .led-color-well:focus-within{outline:2px solid #245fba;outline-offset:3px}
 </style></head>
 <body><div style="background:#fff1b8;color:#333;padding:10px;text-align:center">Experimental preview — not the published Designer. <a href="../">Open stable version</a></div><h1>SpiraLight — Offline Pattern Designer</h1>
-<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.6.33</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
+<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.6.34</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
 <div class="card"><h2>LED arm hardware</h2>
 <div class="row"><label for="profile">Target arm</label><select id="profile"><option value="esp32">ESP32-S3 · 20 LEDs</option><option value="pixelblaze">Legacy Pixelblaze · 18 LEDs</option><option value="custom">Custom geometry</option></select></div>
 <div id="customProfile" hidden>
@@ -71,6 +71,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 <div id="brushControls" hidden><label>Color <input id="brushColor" type="color" value="#00ffff"></label><label>Width (px) <input id="brushWidth" type="number" inputmode="numeric" min="8" max="100" value="24"></label><label>Brightness (%) <input id="brushBrightness" type="number" inputmode="numeric" min="0" max="100" value="40"></label></div>
 <canvas id="preview" width="600" height="600"></canvas><small id="brushStatus" role="status" hidden></small><aside id="pinnedPreview" hidden aria-label="Pinned pattern preview"><canvas id="pinnedCanvas" width="600" height="600"></canvas><div class="pin-actions"><button type="button" id="expandPreview">Expand</button><button type="button" id="unpinPreview">Unpin</button></div></aside><div id="previewFilters" class="preview-filters" role="group" aria-label="LED paths in preview"></div><h3>Visual color effects (prototype)</h3><small>Choose an LED, then tap its path. The tap sets the center; adjust position and width below. Symmetry repeats the highlight on all petals. At crossings, refine the selection with the position slider.</small><div class="effect-controls"><div class="effect-field"><label for="effectSelect">Select effect</label><select id="effectSelect"></select></div><button type="button" id="newEffect">New Effect</button><div class="effect-field"><label for="effectLed">Effect LED</label><select id="effectLed"></select></div><div class="effect-field effect-color"><label id="effectColorLabel" for="effectColor">Color</label><input id="effectColor" type="color" value="#00ffff"></div></div><div class="row"><label for="effectRepeat"><input id="effectRepeat" type="checkbox" checked> Apply to all petals</label></div><label for="effectPosition">Position along petal</label><div class="row effect-slider"><button type="button" id="effectMinus" aria-label="Decrease effect position">−</button><input id="effectPosition" type="range" min="0" max="1000" value="500"><button type="button" id="effectPlus" aria-label="Increase effect position">+</button></div><div class="row"><label for="effectType">Effect type</label><select id="effectType"><option value="visual-path-color">Solid color</option><option value="visual-path-gradient">Color gradient</option><option value="visual-path-flash">Flash burst</option><option value="visual-path-pulse">Brightness pulse</option></select></div><div id="flashOptions" hidden><div class="row"><label for="flashCount">Flash count</label><input id="flashCount" type="number" min="1" max="12" value="3"></div><div class="row"><label for="flashDuty">Lit per flash (%)</label><input id="flashDuty" type="number" min="5" max="95" value="50"></div></div><div id="gradientEnd" hidden><div class="row"><label><input id="middleStop" type="checkbox"> Add middle color</label></div><div id="middleOptions" hidden><div class="row"><label for="middleColor">Middle color</label><input id="middleColor" type="color" value="#ffaa00"></div><label for="middlePosition">Middle position (<output id="middlePositionValue" for="middlePosition">50%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="middlePosition" data-step="-1" aria-label="Decrease middle position">−</button><input id="middlePosition" type="range" min="5" max="95" value="50"><button type="button" data-effect-slider="middlePosition" data-step="1" aria-label="Increase middle position">+</button></div><small>Middle brightness: <output id="middleBrightnessValue">40%</output> (calculated from start and end brightness; black is off).</small></div><div class="row"><label id="effectEndColorLabel" for="effectEndColor">End color</label><input id="effectEndColor" type="color" value="#ff00ff"></div><label for="effectEndBrightness"><span id="effectEndBrightnessLabel">End brightness</span> (<output id="effectEndBrightnessValue">40%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="effectEndBrightness" data-step="-1" aria-label="Decrease end brightness">−</button><input id="effectEndBrightness" type="range" min="0" max="100" value="40"><button type="button" data-effect-slider="effectEndBrightness" data-step="1" aria-label="Increase end brightness">+</button></div></div><label for="effectWidth">Effect width</label><div class="row effect-slider"><button type="button" data-effect-slider="effectWidth" data-step="-1" aria-label="Decrease effect width">−</button><input id="effectWidth" type="range" min="2" max="400" value="80"><button type="button" data-effect-slider="effectWidth" data-step="1" aria-label="Increase effect width">+</button></div><div class="row"><small id="effectAdjustStatus">Tap a path to create an effect.</small></div><label for="effectBrightness"><span id="effectBrightnessLabel">Effect brightness</span>: <output id="effectBrightnessValue">100%</output></label><div class="row effect-slider"><button type="button" data-effect-slider="effectBrightness" data-step="-1" aria-label="Decrease effect brightness">−</button><input id="effectBrightness" type="range" min="0" max="100" value="100"><button type="button" data-effect-slider="effectBrightness" data-step="1" aria-label="Increase effect brightness">+</button></div><small>0% or black turns the LED off during the effect.</small><label for="effectFade">Effect fade (<output id="effectFadeValue" for="effectFade">0%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="effectFade" data-step="-1" aria-label="Decrease effect fade">−</button><input id="effectFade" type="range" min="0" max="100" value="0" aria-describedby="effectFadeHelp"><button type="button" data-effect-slider="effectFade" data-step="1" aria-label="Increase effect fade">+</button></div><small id="effectFadeHelp">0% gives a hard edge. At 100%, the effect reaches full strength only at its center.</small><button type="button" id="undoEffect">Undo effect</button><button type="button" id="clearEffects">Clear effects</button><small id="effectStatus"></small></section>
 <section class="card"><h2>LEDs</h2><small id="ledGeometry"></small><button id="add">Add LED</button><div id="leds"></div></section></div>
+<div class="card"><h2>Exposure color transitions (experimental)</h2><small>Change an LED’s base color throughout the exposure. Existing path effects are applied over the changing base. Designer preview only; firmware support is not yet available.</small><div class="row"><label for="timelineLed">LED</label><select id="timelineLed"></select><label><input type="checkbox" id="timelineEnabled"> Enable color transitions</label></div><div id="timelineControls" hidden><div class="row"><label for="timelineSegments">Equal time segments</label><select id="timelineSegments"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select><button type="button" id="timelineRedistribute">Set equal segments</button></div><small>Setting equal segments redistributes the stops and samples the existing colors at the new times. Edit each stop independently; the first and last positions are fixed.</small><div id="timelineStops"></div><canvas id="timelineBar" width="600" height="32" aria-label="Exposure color timeline" style="width:100%;height:32px"></canvas></div><small id="timelineStatus" role="status"></small></div>
 <div class="card"><h2>Pattern files</h2>
 <div class="row"><label for="name">Pattern name</label><input id="name" type="text" maxlength="48" value="New Pattern"></div>
 <div class="row"><small>Suggested name: <strong id="suggestedPatternName"></strong></small><button type="button" id="useSuggestedName">Use suggested name</button></div>
@@ -140,6 +141,7 @@ const EFFECT_KIND="visual-path-color";
 let selectedEffect=null,creatingEffect=true;
 function effects(){return preservedEvents.filter(e=>isPathEffect(e));}
 const GRADIENT_KIND="visual-path-gradient";
+const TIMELINE_KIND="exposure-color-timeline";
 function isPathEffect(effect){return [EFFECT_KIND,GRADIENT_KIND,"visual-path-flash","visual-path-pulse"].includes(effect?.kind);}
 function blendEffect(base,target,amount){
  const baseWeight=(1-amount)*base.brightness;
@@ -153,8 +155,33 @@ function blendEffect(base,target,amount){
  }).join("");
  return {color,brightness};
 }
-function effectColor(led,t,S,symmetric,pathEffects){
- let result={color:led.color,brightness:led.color.toLowerCase()==="#000000"?0:led.brightness};
+function timelineColor(led,t,timeline){
+ const normalize=s=>({color:s.color,brightness:s.color.toLowerCase()==="#000000"?0:s.brightness});
+ if(!timeline)return normalize(led);
+ const stops=timeline.stops;
+ if(t<=0)return normalize(stops[0]);
+ if(t>=1)return normalize(stops[stops.length-1]);
+ let i=1;while(i<stops.length-1&&t>stops[i].position)i++;
+ const a=stops[i-1],b=stops[i];
+ return blendEffect(normalize(a),normalize(b),(t-a.position)/(b.position-a.position));
+}
+function validateTimelines(events,ls){
+ const seen=new Set();
+ for(const e of events){
+  if(e?.kind!==TIMELINE_KIND)continue;
+  if(!ls.some(l=>l.index===e.ledIndex)||seen.has(e.ledIndex)||!Array.isArray(e.stops)||e.stops.length<2||e.stops.length>13)throw Error("Invalid or duplicate exposure color timeline");
+  seen.add(e.ledIndex);
+  let last=-1;
+  for(const s of e.stops){
+   if(!s||!Number.isFinite(s.position)||s.position<0||s.position>1||s.position<=last||typeof s.color!=="string"||!/^#[0-9a-fA-F]{6}$/.test(s.color)||!Number.isInteger(s.brightness)||s.brightness<0||s.brightness>100)throw Error("Invalid exposure color stop");
+   last=s.position;
+  }
+  if(e.stops[0].position!==0||last!==1)throw Error("Timeline must start at 0% and end at 100%");
+ }
+}
+function effectColor(led,t,S,symmetric,pathEffects,timeline){
+ const underlying=timelineColor(led,t,timeline);
+ let result={...underlying};
  for(const e of pathEffects){
   const width=Number.isFinite(e.width)?e.width:0.04;
   let offset=t-e.position;
@@ -171,8 +198,8 @@ function effectColor(led,t,S,symmetric,pathEffects){
    continue;
   }
   if(e.kind==="visual-path-pulse"){
-   const base=led.color.toLowerCase()==="#000000"?0:led.brightness;
-   result={color:led.color,brightness:led.color.toLowerCase()==="#000000"?0:base+(Math.max(base,e.brightness??base)-base)*Math.sin(Math.PI*progress)**2};
+   const base=underlying.brightness;
+   result={color:underlying.color,brightness:underlying.color.toLowerCase()==="#000000"?0:base+(Math.max(base,e.brightness??base)-base)*Math.sin(Math.PI*progress)**2};
    continue;
   }
   if(e.kind===GRADIENT_KIND&&typeof e.endColor==="string"){
@@ -190,11 +217,11 @@ function effectColor(led,t,S,symmetric,pathEffects){
 }
 function moveLedEffects(oldIndex,newIndex){
  if(oldIndex===newIndex)return;
- for(const e of effects())if(e.ledIndex===oldIndex)e.ledIndex=newIndex;
+ for(const e of preservedEvents)if((isPathEffect(e)||e.kind===TIMELINE_KIND)&&e.ledIndex===oldIndex)e.ledIndex=newIndex;
  // The selector is rebuilt after the LED index changes.
 }
 function removeLedEffects(index){
- preservedEvents=preservedEvents.filter(e=>!isPathEffect(e)||e.ledIndex!==index);
+ preservedEvents=preservedEvents.filter(e=>!(isPathEffect(e)||e.kind===TIMELINE_KIND)||e.ledIndex!==index);
  if(selectedEffect&&selectedEffect.ledIndex===index){selectedEffect=null;creatingEffect=true;}
 }
 function effectTarget(){
@@ -379,7 +406,9 @@ function previewColor(hex){
 }
 function drawLEDPath(ctx,led,S,symmetric,events,pointAt){
  const pathEffects=events.filter(e=>isPathEffect(e)&&e.ledIndex===led.index);
+ const timeline=events.find(e=>e.kind===TIMELINE_KIND&&e.ledIndex===led.index);
  const samples=new Set(Array.from({length:2001},(_,i)=>i/2000));
+ if(timeline)for(const stop of timeline.stops)samples.add(stop.position);
  // Sample each gradient span even when it is narrower than the path grid.
  for(const e of pathEffects){
   if(!Number.isFinite(e.width)||e.width<=0)continue;
@@ -410,7 +439,7 @@ function drawLEDPath(ctx,led,S,symmetric,events,pointAt){
  for(const t of [...samples].sort((a,b)=>a-b)){
   if(t===0)continue;
   const point=pointAt(t);
-  const {color,brightness}=effectColor(led,(before+t)/2,S,symmetric,pathEffects);
+  const {color,brightness}=effectColor(led,(before+t)/2,S,symmetric,pathEffects,timeline);
   if(brightness>0){
    ctx.beginPath();ctx.moveTo(...previous);ctx.lineTo(...point);
    ctx.strokeStyle=previewColor(color);ctx.globalAlpha=previewOpacity(brightness);
@@ -442,6 +471,7 @@ $("expandPreview").onclick=()=>{
  $("preview").scrollIntoView({block:"start"});
 };
 function draw(){
+ syncTimelineControls();
  updateSuggestedName();
  const s=Number($("s").value),r=Number($("r").value),radius=Number($("radius").value),exposure=Number($("exposure").value),startAngle=Number($("startAngle").value)*Math.PI/180;
  $("mainPeriod").textContent=exposure>0&&r>0?(60*r/exposure).toFixed(2)+" RPM":"—";
@@ -496,10 +526,11 @@ function convertV2(p){
  if(!validGeometry(a))throw Error("Invalid reference LED arm geometry");
  const legacy={schemaVersion:1,name:p.name,mode:m.mode,symmetry:m.symmetry,revolutions:m.revolutions,mainRadiusMm:p.designRadiusMm,exposureSeconds:p.exposureSeconds??Number($("exposure").value),ledArm:geometryOf(a),leds:p.leds};
  validate(legacy);
+ validateTimelines(p.events,p.leds);
  return legacy;
 }
 function exportV2(){
- const p=pattern();validate(p);
+ const p=pattern();validate(p);validateTimelines(preservedEvents,p.leds);
  return {schemaVersion:2,type:"pattern",name:p.name,designRadiusMm:p.mainRadiusMm,exposureSeconds:p.exposureSeconds,referenceLedArm:{...p.ledArm},motion:{mode:p.mode,symmetry:p.symmetry,revolutions:p.revolutions,direction:preservedDirection,offsetAngleDeg:Number($("startAngle").value)},leds:p.leds,events:JSON.parse(JSON.stringify(preservedEvents))};
 }
 function load(p,hardware=targetArm){
@@ -736,7 +767,7 @@ $("exportV2").onclick=()=>{
   const url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download=(p.name.replace(/[^a-zA-Z0-9_-]+/g,"-").slice(0,48)||"pattern")+"-pat-v2.json";
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  message("Version 2 pattern exported: "+p.events.length+" effects, "+eventBytes+" compact effect bytes."+(p.events.length>256||eventBytes>49152||blob.size>131072?" Exceeds current hardware test limits.":" Check firmware compatibility before execution."),p.events.length>256||eventBytes>49152||blob.size>131072);
+  message("Version 2 pattern exported: "+p.events.length+" effects, "+eventBytes+" compact effect bytes."+(p.events.some(e=>e.kind===TIMELINE_KIND)?" Exposure timelines are Designer-only; do not run on current firmware.":p.events.length>256||eventBytes>49152||blob.size>131072?" Exceeds current hardware test limits.":" Check firmware compatibility before execution."),p.events.some(e=>e.kind===TIMELINE_KIND)||p.events.length>256||eventBytes>49152||blob.size>131072);
  }catch(e){message(e.message,true);}
 };
 $("importButton").onclick=()=>$("importFile").click();
@@ -905,7 +936,7 @@ $("exportComposition").onclick=()=>{
   message("Composition v2 export requested.");
  }catch(err){message("Cannot export Composition: "+err.message,true);}
 };
-const DESIGNER_VERSION="0.6.33";
+const DESIGNER_VERSION="0.6.34";
 $("checkUpdates").onclick=async()=>{
  const status=$("updateStatus"),button=$("checkUpdates");
  button.disabled=true;status.textContent="Checking for updates…";
@@ -940,6 +971,65 @@ $("profile").onchange=()=>{
 $("applyProfile").onclick=()=>{
  try{setHardware({ledCount:Number($("customCount").value),offsetMm:Number($("customOffset").value),spacingMm:1000/Number($("customDensity").value),maxActiveLeds:Number($("customActive").value)});renderLEDs();draw();message("Custom hardware applied; LED indices and effects retained.");}
  catch(e){message(e.message,true);}
+};
+let timelineUiKey="";
+function selectedTimelineLed(){return leds.find(l=>String(l.index)===$("timelineLed").value);}
+function selectedTimeline(){const led=selectedTimelineLed();return led&&preservedEvents.find(e=>e.kind===TIMELINE_KIND&&e.ledIndex===led.index);}
+function timelineDefaults(led,count){
+ const palette=[led.color,"#ff9900","#ffff00","#00ff00","#0066ff","#aa00ff"];
+ return Array.from({length:count+1},(_,i)=>({position:i/count,color:palette[Math.round(i*5/count)],brightness:led.brightness}));
+}
+function syncTimelineControls(){
+ const select=$("timelineLed"),old=select.value,ids=leds.map(l=>l.index).join(",");
+ if(select.dataset.ids!==ids){
+  select.replaceChildren(...leds.map(l=>new Option("LED "+l.labelId+" · index "+l.index,String(l.index))));
+  if(leds.some(l=>String(l.index)===old))select.value=old;
+  select.dataset.ids=ids;
+ }
+ const e=selectedTimeline(),led=selectedTimelineLed(),seconds=Number($("exposure").value);
+ $("timelineEnabled").checked=!!e;$("timelineEnabled").disabled=!led;$("timelineControls").hidden=!e;
+ const key=JSON.stringify([led?.index,e?.stops]);
+ if(key!==timelineUiKey){timelineUiKey=key;renderTimelineStops(e);}
+ if(e){
+  $("timelineStops").querySelectorAll("[data-time]").forEach((n,i)=>n.textContent=(e.stops[i].position*seconds).toFixed(2)+" s");
+  const ctx=$("timelineBar").getContext("2d");
+  for(let x=0;x<600;x++){const v=timelineColor(led,(x+.5)/600,e);ctx.globalAlpha=1;ctx.fillStyle="#171717";ctx.fillRect(x,0,1,32);ctx.globalAlpha=v.brightness/100;ctx.fillStyle=v.color;ctx.fillRect(x,0,1,32);}ctx.globalAlpha=1;
+ }
+ $("timelineStatus").textContent=preservedEvents.filter(e=>e.kind===TIMELINE_KIND).length+" LED exposure timeline(s).";
+}
+function renderTimelineStops(e){
+ const root=$("timelineStops");root.replaceChildren();if(!e)return;
+ $("timelineSegments").value=String(e.stops.length-1);
+ e.stops.forEach((s,i)=>{
+  const row=document.createElement("div");row.className="row";row.style.flexWrap="wrap";
+  const title=document.createElement("strong");title.textContent="Stop "+(i+1);
+  const pos=document.createElement("input");pos.type="range";pos.min=i===0?0:Math.floor(e.stops[i-1].position*1000)+1;pos.max=i===e.stops.length-1?1000:Math.ceil(e.stops[i+1].position*1000)-1;pos.value=Math.round(s.position*1000);pos.disabled=i===0||i===e.stops.length-1;pos.setAttribute("aria-label","Stop "+(i+1)+" exposure position");
+  const label=document.createElement("span");label.textContent=(s.position*100).toFixed(1)+"%";
+  const time=document.createElement("small");time.dataset.time="";
+  const color=document.createElement("input");color.type="color";color.value=s.color;color.setAttribute("aria-label","Stop "+(i+1)+" color");
+  const well=document.createElement("span");well.className="led-color-well";well.style.backgroundColor=s.color;well.append(color);
+  const brightness=document.createElement("input");brightness.type="range";brightness.min=0;brightness.max=100;brightness.value=s.brightness;brightness.setAttribute("aria-label","Stop "+(i+1)+" brightness");
+  const bright=document.createElement("span");bright.textContent=s.brightness+"%";
+  function update(){timelineUiKey=JSON.stringify([selectedTimelineLed()?.index,e.stops]);draw();}
+  pos.oninput=()=>{s.position=Number(pos.value)/1000;label.textContent=(s.position*100).toFixed(1)+"%";update();};
+  pos.onchange=()=>{timelineUiKey="";syncTimelineControls();};
+  const recolor=()=>{s.color=color.value;well.style.backgroundColor=s.color;update();};color.oninput=recolor;color.onchange=recolor;
+  brightness.oninput=()=>{s.brightness=Number(brightness.value);bright.textContent=s.brightness+"%";update();};
+  row.append(title,label,time,pos,well,brightness,bright);root.append(row);
+ });
+}
+$("timelineLed").onchange=()=>{timelineUiKey="";syncTimelineControls();};
+$("timelineEnabled").onchange=()=>{
+ const led=selectedTimelineLed(),e=selectedTimeline();if(!led)return;
+ if($("timelineEnabled").checked&&!e)preservedEvents.push({kind:TIMELINE_KIND,ledIndex:led.index,stops:timelineDefaults(led,Number($("timelineSegments").value))});
+ else if(e&&!$("timelineEnabled").checked)preservedEvents=preservedEvents.filter(x=>x!==e);
+ timelineUiKey="";draw();
+};
+$("timelineRedistribute").onclick=()=>{
+ const e=selectedTimeline(),led=selectedTimelineLed();if(!e||!led)return;
+ const count=Number($("timelineSegments").value);
+ e.stops=Array.from({length:count+1},(_,i)=>{const v=timelineColor(led,i/count,e);return {position:i/count,color:v.color,brightness:Math.round(v.brightness)};});
+ timelineUiKey="";draw();
 };
 renderLEDs();draw();
 // Service worker registration intentionally disabled in experimental preview.
