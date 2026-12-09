@@ -28,15 +28,15 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 .led-color-well:focus-within{outline:2px solid #245fba;outline-offset:3px}
 </style></head>
 <body><h1>SpiraLight — Offline Pattern Designer</h1>
-<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.7.1</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
+<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.7.2</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
 <div class="card"><h2>LED arm hardware</h2><div class="row"><label for="profile">Target arm</label><select id="profile"><option value="esp32">ESP32-S3 · 20 LEDs</option><option value="pixelblaze">Pixelblaze · 18 LEDs</option><option value="custom">Custom geometry</option></select></div><div id="customProfile" hidden><div class="row"><label for="customCount">LED count</label><input id="customCount" type="number" min="1" max="256" step="1"></div><div class="row"><label for="customOffset">First LED offset (mm)</label><input id="customOffset" type="number" min="0" max="2000" step="0.1"></div><div class="row"><label for="customSpacing">LED spacing (mm)</label><input id="customSpacing" type="number" min="1" max="1000" step="any"></div><div class="row"><label for="customActive">Maximum active LEDs</label><input id="customActive" type="number" min="1" max="256" step="1"></div><button id="applyProfile" type="button">Apply custom profile</button></div><p id="geometryStatus" role="status" aria-live="polite"></p><div class="row"><label for="conversionMethod">Optional conversion</label><select id="conversionMethod"><option value="indices">Preserve LED indices</option><option value="positions">Match physical positions</option></select></div><button id="convertGeometry" type="button">Convert to Target Arm</button><small>Loading and previewing a compatible pattern does not change its reference geometry.</small></div><div class="card"><div class="row"><label for="mode">Mode</label><select id="mode"><option value="symmetry">Symmetry Mode</option><option value="constant">Constant Ratio</option></select></div>
-<div class="row parameter-row"><label for="s">Symmetry / numerator (S)</label><div class="stepper"><button type="button" data-field="s" data-delta="-5" aria-label="Decrease Symmetry / numerator (S) by 5">−5</button><button type="button" data-field="s" data-delta="-1" aria-label="Decrease Symmetry / numerator (S) by 1">−1</button><input id="s" type="number" min="1" max="100" step="1" inputmode="numeric" value="5"><button type="button" data-field="s" data-delta="1" aria-label="Increase Symmetry / numerator (S) by 1">+1</button><button type="button" data-field="s" data-delta="5" aria-label="Increase Symmetry / numerator (S) by 5">+5</button></div></div>
+<div class="row parameter-row"><label for="s">Symmetry / numerator (S)</label><div class="stepper"><button type="button" data-field="s" data-delta="-5" aria-label="Decrease Symmetry / numerator (S) by 5">−5</button><button type="button" data-field="s" data-delta="-1" aria-label="Decrease Symmetry / numerator (S) by 1">−1</button><input id="s" type="number" min="0" max="100" step="1" inputmode="numeric" value="5"><button type="button" data-field="s" data-delta="1" aria-label="Increase Symmetry / numerator (S) by 1">+1</button><button type="button" data-field="s" data-delta="5" aria-label="Increase Symmetry / numerator (S) by 5">+5</button></div></div>
 <div class="row parameter-row"><label for="r">Closure revolutions / denominator (R)</label><div class="stepper"><button type="button" data-field="r" data-delta="-5" aria-label="Decrease Closure revolutions / denominator (R) by 5">−5</button><button type="button" data-field="r" data-delta="-1" aria-label="Decrease Closure revolutions / denominator (R) by 1">−1</button><input id="r" type="number" min="1" max="100" step="1" inputmode="numeric" value="3"><button type="button" data-field="r" data-delta="1" aria-label="Increase Closure revolutions / denominator (R) by 1">+1</button><button type="button" data-field="r" data-delta="5" aria-label="Increase Closure revolutions / denominator (R) by 5">+5</button></div></div>
 <div class="row parameter-row"><label for="radius">Main Arm radius (mm)</label><div class="stepper"><button type="button" data-field="radius" data-delta="-10" aria-label="Decrease radius by 10">−10</button><button type="button" data-field="radius" data-delta="-1" aria-label="Decrease radius by 1">−1</button><input id="radius" type="number" min="1" max="2000" step="1" inputmode="numeric" value="380"><button type="button" data-field="radius" data-delta="1" aria-label="Increase radius by 1">+1</button><button type="button" data-field="radius" data-delta="10" aria-label="Increase radius by 10">+10</button></div></div>
 <div class="row parameter-row"><label for="exposure">Exposure (seconds)</label><div class="stepper"><button type="button" data-field="exposure" data-delta="-10" aria-label="Decrease exposure by 10 seconds">−10</button><button type="button" data-field="exposure" data-delta="-1" aria-label="Decrease exposure by 1 second">−1</button><input id="exposure" type="number" min="0.1" max="3600" step="0.1" inputmode="decimal" value="20"><button type="button" data-field="exposure" data-delta="1" aria-label="Increase exposure by 1 second">+1</button><button type="button" data-field="exposure" data-delta="10" aria-label="Increase exposure by 10 seconds">+10</button></div></div>
 <div class="row parameter-row"><label for="startAngle">LED Arm starting angle (degrees)</label><div class="stepper"><button type="button" data-field="startAngle" data-delta="-10" aria-label="Decrease LED Arm starting angle by 10 degrees">−10</button><button type="button" data-field="startAngle" data-delta="-1" aria-label="Decrease LED Arm starting angle by 1 degree">−1</button><input id="startAngle" type="number" min="-360" max="360" step="1" inputmode="decimal" value="0"><button type="button" data-field="startAngle" data-delta="1" aria-label="Increase LED Arm starting angle by 1 degree">+1</button><button type="button" data-field="startAngle" data-delta="10" aria-label="Increase LED Arm starting angle by 10 degrees">+10</button></div></div>
 <div class="row"><span>Main Arm speed</span><strong id="mainPeriod"></strong></div>
-<div class="row"><span>LED Arm speed</span><strong id="ledPeriod"></strong></div></div>
+<div class="row"><span>LED Arm motor speed</span><strong id="ledPeriod"></strong></div></div>
 <div class="layout"><section class="card"><h2>Preview</h2><canvas id="preview" width="600" height="600"></canvas></section>
 <section class="card"><h2>LEDs</h2><small id="ledGeometry"></small><button id="add">Add LED</button><div id="leds"></div></section></div>
 <div class="card"><h2>Pattern files</h2>
@@ -226,22 +226,36 @@ function previewColor(hex){
  }
  return "#"+rgb.map(v=>Math.round((v+(1-v)*high)*255).toString(16).padStart(2,"0")).join("");
 }
-function draw(){
+function validRatio(mode,s,r){
+  return Number.isInteger(s)&&s>=0&&s<=100&&Number.isInteger(r)&&r>=1&&r<=100&&(s!==0||(mode==="symmetry"&&r===1));
+ }
+ function syncZeroSymmetry(){
+  const s=$("s"),r=$("r"),symmetry=$("mode").value==="symmetry";
+  s.min=symmetry?"0":"1";
+  if(!symmetry&&s.value!==""&&Number(s.value)===0)s.value="1";
+  const zero=symmetry&&s.value!==""&&Number(s.value)===0;
+  if(zero)r.value="1";
+  r.disabled=zero;
+  document.querySelectorAll('button[data-field="r"]').forEach(b=>b.disabled=zero);
+  
+ }
+ function draw(){
+  syncZeroSymmetry();
  updateSuggestedName();updateGeometryStatus();
  const s=Number($("s").value),r=Number($("r").value),radius=Number($("radius").value),exposure=Number($("exposure").value),startAngle=Number($("startAngle").value)*Math.PI/180;
  $("mainPeriod").textContent=exposure>0&&r>0?(60*r/exposure).toFixed(2)+" RPM":"—";
- $("ledPeriod").textContent=exposure>0&&s>0?(60*s/exposure).toFixed(2)+" RPM":"—";
+ $("ledPeriod").textContent=exposure>0&&$("s").value!==""&&validRatio($("mode").value,s,r)?(60*s/exposure).toFixed(2)+" RPM":"—";
  const canvas=$("preview"),ctx=canvas.getContext("2d");ctx.clearRect(0,0,600,600);
- if(![s,r,radius].every(n=>Number.isFinite(n)&&n>0)||!leds.length||hardwareIssue(leds,targetArm)){drawComposition();return;}
+ if($("s").value===""||!validRatio($("mode").value,s,r)||!Number.isFinite(radius)||radius<=0||!leds.length||hardwareIssue(leds,targetArm)){drawComposition();return;}
  const maxD=OFFSET+(LED_COUNT-1)*SPACING;
  const scale=270/(radius+maxD),symmetry=$("mode").value==="symmetry";
  leds.forEach(led=>{
   const d=OFFSET+(led.index-1)*SPACING;
   ctx.beginPath();
   for(let i=0;i<=2000;i++){
-   const t=i/2000,xAngle=2*Math.PI*r*t,yAngle=2*Math.PI*s*t;
+   const t=i/2000,xAngle=2*Math.PI*r*t+(s===0?startAngle:0),yAngle=2*Math.PI*s*t;
    const direction=preservedDirection==="ccw"?-1:1;
-   const angle=(symmetry?xAngle-direction*yAngle:xAngle+direction*yAngle)+startAngle;
+   const angle=(symmetry?xAngle-direction*yAngle:xAngle+direction*yAngle)+(s===0?0:startAngle);
    // Camera-facing preview: mirror horizontal mathematical coordinates.
     const x=300+(radius*Math.sin(xAngle)+d*Math.sin(angle))*scale;
    const y=300-(radius*Math.cos(xAngle)+d*Math.cos(angle))*scale;
@@ -254,7 +268,7 @@ function draw(){
 }
 function pattern(){
  return {schemaVersion:1,name:$("name").value.trim(),mode:$("mode").value,
- symmetry:Number($("s").value),revolutions:Number($("r").value),
+ symmetry:$("s").value===""?NaN:Number($("s").value),revolutions:Number($("r").value),
  mainRadiusMm:Number($("radius").value),exposureSeconds:Number($("exposure").value),
  ledArm:referenceArm?{...referenceArm}:referenceOf(targetArm),
  leds:leds.map(({index,color,brightness})=>({index,color,brightness}))};
@@ -263,7 +277,7 @@ function validate(p,target=null){
  if(!p||Array.isArray(p)||p.schemaVersion!==1)throw Error("Unsupported pattern format");
  if(typeof p.name!=="string"||!p.name.trim()||p.name.trim().length>48)throw Error("Invalid pattern name");
  if(!["symmetry","constant"].includes(p.mode))throw Error("Invalid pattern mode");
- if(![p.symmetry,p.revolutions].every(v=>Number.isInteger(v)&&v>=1&&v<=100))throw Error("Invalid S/R values");
+ if(!validRatio(p.mode,p.symmetry,p.revolutions))throw Error("Invalid S/R values");
  if(!Number.isFinite(p.mainRadiusMm)||p.mainRadiusMm<1||p.mainRadiusMm>2000)throw Error("Invalid radius");
  if(!Number.isFinite(p.exposureSeconds)||p.exposureSeconds<0.1||p.exposureSeconds>3600)throw Error("Invalid exposure");
  if(!validGeometry(p.ledArm))throw Error("Invalid reference arm geometry");
@@ -360,9 +374,9 @@ function drawComposition(){
    const d=a.offsetMm+(led.index-1)*a.spacingMm;
    ctx.beginPath();
    for(let i=0;i<=2000;i++){
-    const t=i/2000,mainAngle=2*Math.PI*m.revolutions*t,x=mainAngle+phase,y=2*Math.PI*m.symmetry*t;
+    const t=i/2000,mainAngle=2*Math.PI*m.revolutions*t,x=mainAngle+phase+(m.symmetry===0?m.offsetAngleDeg*Math.PI/180:0),y=2*Math.PI*m.symmetry*t;
     const direction=m.direction==="ccw"?-1:1;
-    const angle=(m.mode==="symmetry"?mainAngle-direction*y:mainAngle+direction*y)+m.offsetAngleDeg*Math.PI/180;
+    const angle=m.symmetry===0?x:(m.mode==="symmetry"?mainAngle-direction*y:mainAngle+direction*y)+m.offsetAngleDeg*Math.PI/180;
     const px=300+(armRadius*Math.sin(x)+d*Math.sin(angle))*scale;
     const py=300-(armRadius*Math.cos(x)+d*Math.cos(angle))*scale;
     if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
@@ -508,7 +522,7 @@ $("exportComposition").onclick=()=>{
   message("Composition v2 export requested.");
  }catch(err){message("Cannot export Composition: "+err.message,true);}
 };
-const DESIGNER_VERSION="0.7.1";
+const DESIGNER_VERSION="0.7.2";
 $("checkUpdates").onclick=async()=>{
  const status=$("updateStatus"),button=$("checkUpdates");
  button.disabled=true;status.textContent="Checking for updates…";

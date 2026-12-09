@@ -49,7 +49,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 .led-color-well:focus-within{outline:2px solid #245fba;outline-offset:3px}
 </style></head>
 <body><div style="background:#fff1b8;color:#333;padding:10px;text-align:center">Experimental preview — not the published Designer. <a href="../">Open stable version</a></div><h1>SpiraLight — Offline Pattern Designer</h1>
-<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.6.35</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
+<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.6.36</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
 <div class="card"><h2>LED arm hardware</h2>
 <div class="row"><label for="profile">Target arm</label><select id="profile"><option value="esp32">ESP32-S3 · 20 LEDs</option><option value="pixelblaze">Legacy Pixelblaze · 18 LEDs</option><option value="custom">Custom geometry</option></select></div>
 <div id="customProfile" hidden>
@@ -60,13 +60,13 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 <button id="applyProfile" type="button">Apply custom profile</button></div>
 <p id="geometryStatus" role="status" aria-live="polite"></p><small>Compatible patterns retain their LED indices and effects. The preview uses the selected target geometry. Incompatible target changes are rejected.</small></div>
 <div class="card"><div class="row"><label for="mode">Mode</label><select id="mode"><option value="symmetry">Symmetry Mode</option><option value="constant">Constant Ratio</option></select></div>
-<div class="row parameter-row"><label for="s">Symmetry / numerator (S)</label><div class="stepper"><button type="button" data-field="s" data-delta="-5" aria-label="Decrease Symmetry / numerator (S) by 5">−5</button><button type="button" data-field="s" data-delta="-1" aria-label="Decrease Symmetry / numerator (S) by 1">−1</button><input id="s" type="number" min="1" max="100" step="1" inputmode="numeric" value="5"><button type="button" data-field="s" data-delta="1" aria-label="Increase Symmetry / numerator (S) by 1">+1</button><button type="button" data-field="s" data-delta="5" aria-label="Increase Symmetry / numerator (S) by 5">+5</button></div></div>
+<div class="row parameter-row"><label for="s">Symmetry / numerator (S)</label><div class="stepper"><button type="button" data-field="s" data-delta="-5" aria-label="Decrease Symmetry / numerator (S) by 5">−5</button><button type="button" data-field="s" data-delta="-1" aria-label="Decrease Symmetry / numerator (S) by 1">−1</button><input id="s" type="number" min="0" max="100" step="1" inputmode="numeric" value="5"><button type="button" data-field="s" data-delta="1" aria-label="Increase Symmetry / numerator (S) by 1">+1</button><button type="button" data-field="s" data-delta="5" aria-label="Increase Symmetry / numerator (S) by 5">+5</button></div></div>
 <div class="row parameter-row"><label for="r">Closure revolutions / denominator (R)</label><div class="stepper"><button type="button" data-field="r" data-delta="-5" aria-label="Decrease Closure revolutions / denominator (R) by 5">−5</button><button type="button" data-field="r" data-delta="-1" aria-label="Decrease Closure revolutions / denominator (R) by 1">−1</button><input id="r" type="number" min="1" max="100" step="1" inputmode="numeric" value="3"><button type="button" data-field="r" data-delta="1" aria-label="Increase Closure revolutions / denominator (R) by 1">+1</button><button type="button" data-field="r" data-delta="5" aria-label="Increase Closure revolutions / denominator (R) by 5">+5</button></div></div>
 <div class="row parameter-row"><label for="radius">Main Arm radius (mm)</label><div class="stepper"><button type="button" data-field="radius" data-delta="-10" aria-label="Decrease radius by 10">−10</button><button type="button" data-field="radius" data-delta="-1" aria-label="Decrease radius by 1">−1</button><input id="radius" type="number" min="1" max="2000" step="1" inputmode="numeric" value="380"><button type="button" data-field="radius" data-delta="1" aria-label="Increase radius by 1">+1</button><button type="button" data-field="radius" data-delta="10" aria-label="Increase radius by 10">+10</button></div></div>
 <div class="row parameter-row"><label for="exposure">Exposure (seconds)</label><div class="stepper"><button type="button" data-field="exposure" data-delta="-10" aria-label="Decrease exposure by 10 seconds">−10</button><button type="button" data-field="exposure" data-delta="-1" aria-label="Decrease exposure by 1 second">−1</button><input id="exposure" type="number" min="0.1" max="3600" step="0.1" inputmode="decimal" value="20"><button type="button" data-field="exposure" data-delta="1" aria-label="Increase exposure by 1 second">+1</button><button type="button" data-field="exposure" data-delta="10" aria-label="Increase exposure by 10 seconds">+10</button></div></div>
 <div class="row parameter-row"><label for="startAngle">LED Arm starting angle (degrees)</label><div class="stepper"><button type="button" data-field="startAngle" data-delta="-10" aria-label="Decrease LED Arm starting angle by 10 degrees">−10</button><button type="button" data-field="startAngle" data-delta="-1" aria-label="Decrease LED Arm starting angle by 1 degree">−1</button><input id="startAngle" type="number" min="-360" max="360" step="1" inputmode="decimal" value="0"><button type="button" data-field="startAngle" data-delta="1" aria-label="Increase LED Arm starting angle by 1 degree">+1</button><button type="button" data-field="startAngle" data-delta="10" aria-label="Increase LED Arm starting angle by 10 degrees">+10</button></div></div>
 <div class="row"><span>Main Arm speed</span><strong id="mainPeriod"></strong></div>
-<div class="row"><span>LED Arm speed</span><strong id="ledPeriod"></strong></div></div>
+<div class="row"><span>LED Arm motor speed</span><strong id="ledPeriod"></strong></div></div>
 <div class="layout"><section class="card"><h2>Preview</h2><div class="row"><button type="button" id="pinPreview" aria-pressed="false">Pin preview</button></div><div class="row"><label><input id="brushMode" type="checkbox"> Brush color</label></div>
 <div id="brushControls" hidden><label>Color <input id="brushColor" type="color" value="#00ffff"></label><label>Width (px) <input id="brushWidth" type="number" inputmode="numeric" min="8" max="100" value="24"></label><label>Brightness (%) <input id="brushBrightness" type="number" inputmode="numeric" min="0" max="100" value="40"></label></div>
 <canvas id="preview" width="600" height="600"></canvas><small id="brushStatus" role="status" hidden></small><aside id="pinnedPreview" hidden aria-label="Pinned pattern preview"><canvas id="pinnedCanvas" width="600" height="600"></canvas><div class="pin-actions"><button type="button" id="expandPreview">Expand</button><button type="button" id="unpinPreview">Unpin</button></div></aside><div id="previewFilters" class="preview-filters" role="group" aria-label="LED paths in preview"></div><h3>Visual color effects (prototype)</h3><small>Choose an LED, then tap its path. The tap sets the center; adjust position and width below. Symmetry repeats the highlight on all petals. At crossings, refine the selection with the position slider.</small><div class="effect-controls"><div class="effect-field"><label for="effectSelect">Select effect</label><select id="effectSelect"></select></div><button type="button" id="newEffect">New Effect</button><div class="effect-field"><label for="effectLed">Effect LED</label><select id="effectLed"></select></div><div class="effect-field effect-color"><label id="effectColorLabel" for="effectColor">Color</label><input id="effectColor" type="color" value="#00ffff"></div></div><div class="row"><label for="effectRepeat"><input id="effectRepeat" type="checkbox" checked> Apply to all petals</label></div><label for="effectPosition">Position along petal</label><div class="row effect-slider"><button type="button" id="effectMinus" aria-label="Decrease effect position">−</button><input id="effectPosition" type="range" min="0" max="1000" value="500"><button type="button" id="effectPlus" aria-label="Increase effect position">+</button></div><div class="row"><label for="effectType">Effect type</label><select id="effectType"><option value="visual-path-color">Solid color</option><option value="visual-path-gradient">Color gradient</option><option value="visual-path-flash">Flash burst</option><option value="visual-path-pulse">Brightness pulse</option></select></div><div id="flashOptions" hidden><div class="row"><label for="flashCount">Flash count</label><input id="flashCount" type="number" min="1" max="12" value="3"></div><div class="row"><label for="flashDuty">Lit per flash (%)</label><input id="flashDuty" type="number" min="5" max="95" value="50"></div></div><div id="gradientEnd" hidden><div class="row"><label><input id="middleStop" type="checkbox"> Add middle color</label></div><div id="middleOptions" hidden><div class="row"><label for="middleColor">Middle color</label><input id="middleColor" type="color" value="#ffaa00"></div><label for="middlePosition">Middle position (<output id="middlePositionValue" for="middlePosition">50%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="middlePosition" data-step="-1" aria-label="Decrease middle position">−</button><input id="middlePosition" type="range" min="5" max="95" value="50"><button type="button" data-effect-slider="middlePosition" data-step="1" aria-label="Increase middle position">+</button></div><small>Middle brightness: <output id="middleBrightnessValue">40%</output> (calculated from start and end brightness; black is off).</small></div><div class="row"><label id="effectEndColorLabel" for="effectEndColor">End color</label><input id="effectEndColor" type="color" value="#ff00ff"></div><label for="effectEndBrightness"><span id="effectEndBrightnessLabel">End brightness</span> (<output id="effectEndBrightnessValue">40%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="effectEndBrightness" data-step="-1" aria-label="Decrease end brightness">−</button><input id="effectEndBrightness" type="range" min="0" max="100" value="40"><button type="button" data-effect-slider="effectEndBrightness" data-step="1" aria-label="Increase end brightness">+</button></div></div><label for="effectWidth">Effect width</label><div class="row effect-slider"><button type="button" data-effect-slider="effectWidth" data-step="-1" aria-label="Decrease effect width">−</button><input id="effectWidth" type="range" min="2" max="400" value="80"><button type="button" data-effect-slider="effectWidth" data-step="1" aria-label="Increase effect width">+</button></div><div class="row"><small id="effectAdjustStatus">Tap a path to create an effect.</small></div><label for="effectBrightness"><span id="effectBrightnessLabel">Effect brightness</span>: <output id="effectBrightnessValue">100%</output></label><div class="row effect-slider"><button type="button" data-effect-slider="effectBrightness" data-step="-1" aria-label="Decrease effect brightness">−</button><input id="effectBrightness" type="range" min="0" max="100" value="100"><button type="button" data-effect-slider="effectBrightness" data-step="1" aria-label="Increase effect brightness">+</button></div><small>0% or black turns the LED off during the effect.</small><label for="effectFade">Effect fade (<output id="effectFadeValue" for="effectFade">0%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="effectFade" data-step="-1" aria-label="Decrease effect fade">−</button><input id="effectFade" type="range" min="0" max="100" value="0" aria-describedby="effectFadeHelp"><button type="button" data-effect-slider="effectFade" data-step="1" aria-label="Increase effect fade">+</button></div><small id="effectFadeHelp">0% gives a hard edge. At 100%, the effect reaches full strength only at its center.</small><button type="button" id="undoEffect">Undo effect</button><button type="button" id="clearEffects">Clear effects</button><small id="effectStatus"></small></section>
@@ -200,7 +200,7 @@ function effectColor(led,t,S,symmetric,pathEffects,timeline){
  for(const e of pathEffects){
   const width=Number.isFinite(e.width)?e.width:0.04;
   let offset=t-e.position;
-  if(e.repeat&&symmetric)offset-=Math.round(offset*S)/S;
+  if(e.repeat&&symmetric&&S>0)offset-=Math.round(offset*S)/S;
   const distance=Math.abs(offset);
   if(distance>width/2)continue;
   const fadeWidth=width/2*Math.min(100,Math.max(0,e.fade??0))/100;
@@ -313,12 +313,13 @@ function refreshEffectUI(preferredIndex=null){
   $("effectRepeat").checked=!!e.repeat;
  }else{
   $("effectWidth").value="80";
-  $("effectRepeat").checked=$("mode").value==="symmetry";
+  $("effectRepeat").checked=$("mode").value==="symmetry"&&Number($("s").value)>0;
  }
  showEffectBrightness(Number.isFinite(e?.brightness)?e.brightness:(effectTarget()?.brightness??0));
  $("effectFade").value=String(e?.fade??0);
  $("effectFadeValue").textContent=$("effectFade").value+"%";
- $("effectRepeat").disabled=$("mode").value!=="symmetry";
+ $("effectRepeat").disabled=$("mode").value!=="symmetry"||Number($("s").value)===0;
+  if($("effectRepeat").disabled)$("effectRepeat").checked=false;
 }
 function updateSelectedEffect(event){
  const e=selectedEffect;if(!e)return;
@@ -326,7 +327,7 @@ function updateSelectedEffect(event){
  const petal=Math.min(S-1,Math.floor(e.position/period));
  if(event.target.id==="effectPosition")e.position=Number(((petal+Number($("effectPosition").value)/1000)*period).toFixed(6));
  if(event.target.id==="effectWidth")e.width=Number((Number($("effectWidth").value)/1000*period).toFixed(6));
- if(event.target.id==="effectRepeat")e.repeat=$("effectRepeat").checked&&$("mode").value==="symmetry";
+ if(event.target.id==="effectRepeat")e.repeat=$("effectRepeat").checked&&$("mode").value==="symmetry"&&Number($("s").value)>0;
  draw();
 }
 let arm2Pattern=null;
@@ -427,7 +428,7 @@ function drawLEDPath(ctx,led,S,symmetric,events,pointAt){
  // Sample each gradient span even when it is narrower than the path grid.
  for(const e of pathEffects){
   if(!Number.isFinite(e.width)||e.width<=0)continue;
-  const repeats=e.repeat&&symmetric?S:1;
+  const repeats=e.repeat&&symmetric&&S>0?S:1;
   const center=repeats>1?e.position% (1/S):e.position;
   for(let repeat=repeats>1?-1:0;repeat<=repeats;repeat++){
    if(repeats===1&&repeat>0)break;
@@ -485,22 +486,36 @@ $("expandPreview").onclick=()=>{
  setPreviewPinned(false);
  $("preview").scrollIntoView({block:"start"});
 };
-function draw(){
+function validRatio(mode,s,r){
+  return Number.isInteger(s)&&s>=0&&s<=100&&Number.isInteger(r)&&r>=1&&r<=100&&(s!==0||(mode==="symmetry"&&r===1));
+ }
+ function syncZeroSymmetry(){
+  const s=$("s"),r=$("r"),symmetry=$("mode").value==="symmetry";
+  s.min=symmetry?"0":"1";
+  if(!symmetry&&s.value!==""&&Number(s.value)===0)s.value="1";
+  const zero=symmetry&&s.value!==""&&Number(s.value)===0;
+  if(zero)r.value="1";
+  r.disabled=zero;
+  document.querySelectorAll('button[data-field="r"]').forEach(b=>b.disabled=zero);
+  $("effectRepeat").disabled=!symmetry||zero; if(zero)$("effectRepeat").checked=false;
+ }
+ function draw(){
+  syncZeroSymmetry();
  syncTimelineControls();
  updateSuggestedName();
  const s=Number($("s").value),r=Number($("r").value),radius=Number($("radius").value),exposure=Number($("exposure").value),startAngle=Number($("startAngle").value)*Math.PI/180;
  $("mainPeriod").textContent=exposure>0&&r>0?(60*r/exposure).toFixed(2)+" RPM":"—";
- $("ledPeriod").textContent=exposure>0&&s>0?(60*s/exposure).toFixed(2)+" RPM":"—";
+ $("ledPeriod").textContent=exposure>0&&$("s").value!==""&&validRatio($("mode").value,s,r)?(60*s/exposure).toFixed(2)+" RPM":"—";
  const canvas=$("preview"),ctx=canvas.getContext("2d");ctx.clearRect(0,0,600,600);
- if(![s,r,radius].every(n=>Number.isFinite(n)&&n>0)||!leds.length){syncPinnedPreview();return;}
+ if($("s").value===""||!validRatio($("mode").value,s,r)||!Number.isFinite(radius)||radius<=0||!leds.length){syncPinnedPreview();return;}
  const maxD=OFFSET+(LED_COUNT-1)*SPACING;
  const scale=270/(radius+maxD),symmetry=$("mode").value==="symmetry";
  leds.forEach(led=>{
   if(hiddenPreviewLEDs.has(led))return;
   const d=OFFSET+(led.index-1)*SPACING;
   drawLEDPath(ctx,led,s,symmetry,preservedEvents,t=>{
-   const xAngle=2*Math.PI*r*t,yAngle=2*Math.PI*s*t;
-   const angle=(symmetry?xAngle-yAngle:xAngle+yAngle)+startAngle;
+   const xAngle=2*Math.PI*r*t+(s===0?startAngle:0),yAngle=2*Math.PI*s*t;
+   const angle=(symmetry?xAngle-yAngle:xAngle+yAngle)+(s===0?0:startAngle);
    return [300+(radius*Math.sin(xAngle)+d*Math.sin(angle))*scale,
     300-(radius*Math.cos(xAngle)+d*Math.cos(angle))*scale];
   });
@@ -511,7 +526,7 @@ function draw(){
 }
 function pattern(){
  return {schemaVersion:1,name:$("name").value.trim(),mode:$("mode").value,
- symmetry:Number($("s").value),revolutions:Number($("r").value),
+ symmetry:$("s").value===""?NaN:Number($("s").value),revolutions:Number($("r").value),
  mainRadiusMm:Number($("radius").value),exposureSeconds:Number($("exposure").value),
  ledArm:{ledCount:LED_COUNT,offsetMm:OFFSET,spacingMm:SPACING},
  leds:leds.map(({index,color,brightness})=>({index,color,brightness}))};
@@ -520,7 +535,7 @@ function validate(p){
  if(!p||Array.isArray(p)||p.schemaVersion!==1)throw Error("Unsupported pattern format");
  if(typeof p.name!=="string"||!p.name.trim()||p.name.trim().length>48)throw Error("Invalid pattern name");
  if(!["symmetry","constant"].includes(p.mode))throw Error("Invalid pattern mode");
- if(![p.symmetry,p.revolutions].every(v=>Number.isInteger(v)&&v>=1&&v<=100))throw Error("Invalid S/R values");
+ if(!validRatio(p.mode,p.symmetry,p.revolutions))throw Error("Invalid S/R values");
  if(!Number.isFinite(p.mainRadiusMm)||p.mainRadiusMm<1||p.mainRadiusMm>2000)throw Error("Invalid radius");
  if(!Number.isFinite(p.exposureSeconds)||p.exposureSeconds<0.1||p.exposureSeconds>3600)throw Error("Invalid exposure");
  if(!validGeometry(p.ledArm))throw Error("Invalid reference arm geometry");
@@ -632,7 +647,7 @@ $("brushMode").onchange=()=>{
 brushCanvas.addEventListener("pointerdown",event=>{
  if(!$("brushMode").checked||brushStroke||event.button!==0)return;
  const S=Number($("s").value),R=Number($("r").value),radius=Number($("radius").value);
- if(![S,R,radius].every(n=>Number.isFinite(n)&&n>0))return;
+ if($("s").value===""||!validRatio($("mode").value,S,R)||!Number.isFinite(radius)||radius<=0)return;
  const rect=brushCanvas.getBoundingClientRect();
  const point=brushPoint(event,rect);
  const angleOffset=Number($("startAngle").value)*Math.PI/180;
@@ -642,7 +657,7 @@ brushCanvas.addEventListener("pointerdown",event=>{
   const x=new Float32Array(brushSamples),y=new Float32Array(brushSamples);
   const d=OFFSET+(led.index-1)*SPACING;
   for(let i=0;i<brushSamples;i++){
-   const t=(i+0.5)/brushSamples,main=2*Math.PI*R*t,angle=main+direction*2*Math.PI*S*t+angleOffset;
+   const t=(i+0.5)/brushSamples,main=2*Math.PI*R*t+(S===0?angleOffset:0),angle=main+direction*2*Math.PI*S*t+(S===0?0:angleOffset);
    x[i]=300+(radius*Math.sin(main)+d*Math.sin(angle))*scale;
    y[i]=300-(radius*Math.cos(main)+d*Math.cos(angle))*scale;
   }
@@ -677,14 +692,14 @@ $("preview").addEventListener("click",ev=>{
  if(hiddenPreviewLEDs.has(led)){$("effectStatus").textContent=" Show the selected LED in the preview before tapping its path.";return;}
  const rect=$("preview").getBoundingClientRect(),px=(ev.clientX-rect.left)*600/rect.width,py=(ev.clientY-rect.top)*600/rect.height;
  const S=Number($("s").value),R=Number($("r").value),radius=Number($("radius").value),start=Number($("startAngle").value)*Math.PI/180;
- if(![S,R,radius].every(n=>Number.isFinite(n)&&n>0))return;
+ if($("s").value===""||!validRatio($("mode").value,S,R)||!Number.isFinite(radius)||radius<=0)return;
  const scale=270/(radius+OFFSET+(LED_COUNT-1)*SPACING),d=OFFSET+(led.index-1)*SPACING,symmetry=$("mode").value==="symmetry";
  let best=Infinity,position=0;
- for(let i=0;i<=2000;i++){const t=i/2000,x=2*Math.PI*R*t,y=2*Math.PI*S*t,a=(symmetry?x-y:x+y)+start;
+ for(let i=0;i<=2000;i++){const t=i/2000,x=2*Math.PI*R*t+(S===0?start:0),y=2*Math.PI*S*t,a=(symmetry?x-y:x+y)+(S===0?0:start);
  const dx=300+(radius*Math.sin(x)+d*Math.sin(a))*scale-px,dy=300-(radius*Math.cos(x)+d*Math.cos(a))*scale-py;
  const dist=dx*dx+dy*dy;if(dist<best){best=dist;position=t;}}
  if(best>324){$("effectStatus").textContent=" Tap closer to the selected LED path.";return;}
- const SCount=Math.max(1,Number($("s").value));selectedEffect={kind:EFFECT_KIND,ledIndex:led.index,position:Number(position.toFixed(6)),width:Number($("effectWidth").value)/1000/SCount,repeat:$("effectRepeat").checked&&symmetry,color:$("effectColor").value,brightness:Number($("effectBrightness").value),fade:Number($("effectFade").value)};
+ const SCount=Math.max(1,Number($("s").value));selectedEffect={kind:EFFECT_KIND,ledIndex:led.index,position:Number(position.toFixed(6)),width:Number($("effectWidth").value)/1000/SCount,repeat:$("effectRepeat").checked&&symmetry&&S>0,color:$("effectColor").value,brightness:Number($("effectBrightness").value),fade:Number($("effectFade").value)};
  applyGradientSettings(selectedEffect);
  preservedEvents.push(selectedEffect);creatingEffect=false;draw();refreshEffectUI(led.index);
 });
@@ -819,9 +834,9 @@ function drawComposition(){
   p.leds.forEach(led=>{
    const d=a.offsetMm+(led.index-1)*a.spacingMm;
    drawLEDPath(ctx,led,m.symmetry,m.mode==="symmetry",p.events,t=>{
-    const mainAngle=2*Math.PI*m.revolutions*t,x=mainAngle+phase,y=2*Math.PI*m.symmetry*t;
+    const mainAngle=2*Math.PI*m.revolutions*t,x=mainAngle+phase+(m.symmetry===0?m.offsetAngleDeg*Math.PI/180:0),y=2*Math.PI*m.symmetry*t;
     const direction=m.direction==="ccw"?-1:1;
-    const angle=(m.mode==="symmetry"?mainAngle-direction*y:mainAngle+direction*y)+m.offsetAngleDeg*Math.PI/180;
+    const angle=m.symmetry===0?x:(m.mode==="symmetry"?mainAngle-direction*y:mainAngle+direction*y)+m.offsetAngleDeg*Math.PI/180;
     const px=300+(armRadius*Math.sin(x)+d*Math.sin(angle))*scale;
     const py=300-(armRadius*Math.cos(x)+d*Math.cos(angle))*scale;
     return [px,py];
@@ -951,7 +966,7 @@ $("exportComposition").onclick=()=>{
   message("Composition v2 export requested.");
  }catch(err){message("Cannot export Composition: "+err.message,true);}
 };
-const DESIGNER_VERSION="0.6.35";
+const DESIGNER_VERSION="0.6.36";
 $("checkUpdates").onclick=async()=>{
  const status=$("updateStatus"),button=$("checkUpdates");
  button.disabled=true;status.textContent="Checking for updates…";
