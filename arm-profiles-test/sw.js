@@ -1,4 +1,4 @@
-const CACHE="spiralight-arm-profiles-test-v7";
+const CACHE="spiralight-arm-profiles-test-v8";
 const ASSETS=["./index.html","./manifest.webmanifest","./icon.svg"];
 self.addEventListener("install",event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));

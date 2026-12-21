@@ -1,6 +1,41 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#245fba"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="SpiraLight Profile Test"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>SpiraLight Designer — LED Arm Profile Test</title>
+<script id="themeController">
+(function(){
+    const key="spiralight-ui-theme-v1";
+    const root=document.documentElement;
+    const meta=document.querySelector('meta[name="theme-color"]');
+    const lightColor=meta.getAttribute("content");
+    let preference=null;
+    try {
+        const saved=localStorage.getItem(key);
+        if(saved==="light"||saved==="dark")preference=saved;
+    } catch(_) {}
+    const system=typeof matchMedia==="function"?matchMedia("(prefers-color-scheme: dark)"):null;
+    function apply(){
+        const dark=preference?preference==="dark":!!(system&&system.matches);
+        root.setAttribute("data-theme",dark?"dark":"light");
+        meta.setAttribute("content",dark?"#101114":lightColor);
+        const toggle=document.getElementById("darkModeToggle");
+        if(toggle)toggle.checked=dark;
+    }
+    apply(); // Set the theme before the first page paint.
+    document.addEventListener("DOMContentLoaded",function(){
+        const toggle=document.getElementById("darkModeToggle");
+        apply();
+        toggle.addEventListener("change",function(){
+            preference=toggle.checked?"dark":"light";
+            try { localStorage.setItem(key,preference); } catch(_) {}
+            apply();
+        });
+    });
+    if(system){
+        if(system.addEventListener)system.addEventListener("change",apply);
+        else if(system.addListener)system.addListener(apply);
+    }
+})();
+</script>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:light}
 body{margin:0 auto;max-width:850px;padding:14px;background:#f1f2f4;color:#222}
@@ -70,9 +105,33 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 #compositionTiming{display:block;white-space:pre-line}
 #pinnedTitle{margin:0 0 4px;text-align:center;font-size:.85rem;color:#f1f2f4}
 [hidden]{display:none!important}
+
+/* Appearance only: leave the existing layout and preview colors intact. */
+.theme-toggle{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:14px;cursor:pointer;white-space:nowrap}
+.theme-toggle input[type="checkbox"]{width:18px;height:18px;margin:0;padding:0;flex:none;accent-color:#245fba}
+:root[data-theme="dark"]{color-scheme:dark;background:#101114;color:#d0d2d7}
+[data-theme="dark"] body{background:#101114;color:#d0d2d7}
+[data-theme="dark"] .card{background:#191a1e;box-shadow:0 1px 5px #0005}
+[data-theme="dark"] input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),[data-theme="dark"] select,[data-theme="dark"] textarea{background:#232429;color:#d0d2d7;border:1px solid #454850}
+[data-theme="dark"] input::placeholder,[data-theme="dark"] textarea::placeholder{color:#a0a3ad}
+[data-theme="dark"] input[type="range"],[data-theme="dark"] input[type="checkbox"],[data-theme="dark"] input[type="radio"]{accent-color:#648bb5}
+[data-theme="dark"] button{background:#292b31;color:#d0d2d7;border-color:#454850}
+[data-theme="dark"] button:disabled,[data-theme="dark"] input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):disabled,[data-theme="dark"] select:disabled,[data-theme="dark"] textarea:disabled{background:#24252a;color:#858892;border-color:#34363e}
+[data-theme="dark"] a{color:#8bb5e4}
+[data-theme="dark"] a:visited{color:#b0a5d5}
+[data-theme="dark"] input[type="file"]::file-selector-button{background:#292b31;color:#d0d2d7;border:1px solid #454850;border-radius:4px}
+[data-theme="dark"] :focus-visible{outline:2px solid #8bb5e4;outline-offset:2px}
+
+#designerHeaderControls{flex-wrap:wrap}
+[data-theme="dark"] small{color:#aeb1ba}
+[data-theme="dark"] .led,[data-theme="dark"] #profileManager{border-color:#3a3c43}
+[data-theme="dark"] button.primary,[data-theme="dark"] #previewModes button[aria-pressed="true"]{background:#254c75;color:#e0e3e9;border-color:#42658a}
+[data-theme="dark"] button.primary:disabled,[data-theme="dark"] #previewModes button:disabled{background:#24252a;color:#858892;border-color:#34363e}
+[data-theme="dark"] #status.error,[data-theme="dark"] #profileStatus.error{color:#efa4a4}
+[data-theme="dark"] .led-color-well:focus-within{outline-color:#8bb5e4}
 </style></head>
 <body><h1>SpiraLight — Offline Pattern Designer</h1>
-<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.7.9 · Profile test</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
+<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row" id="designerHeaderControls"><small id="version">Designer v0.7.10 · Profile test</small><label class="theme-toggle"><input type="checkbox" id="darkModeToggle">Dark mode</label><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
 <div class="card" id="armEditorControls"><h2 id="editorArmStatus">Editing primary LED arm</h2>
 <div class="profile-actions"><button type="button" id="editArm2">Create secondary pattern</button><button type="button" id="chooseArm2">Load secondary pattern</button><button type="button" id="clearArm2" hidden>Clear secondary pattern</button><button type="button" class="primary" id="applyArm2" hidden>Apply &amp; return to primary</button><button type="button" id="cancelArm2" hidden>Cancel secondary edits</button></div>
 <small id="arm2Status" role="status" aria-live="polite">No secondary pattern loaded</small><input id="arm2File" type="file" accept=".json,application/json" hidden>
@@ -1528,7 +1587,7 @@ $("exportComposition").onclick=()=>{
   message("Composition v2 export requested.");
  }catch(err){message("Cannot export Composition: "+err.message,true);}
 };
-const DESIGNER_VERSION="0.7.9";
+const DESIGNER_VERSION="0.7.10";
 $("checkUpdates").onclick=async()=>{
  const status=$("updateStatus"),button=$("checkUpdates");
  button.disabled=true;status.textContent="Checking for updates…";
