@@ -32,9 +32,11 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 #profileManager select,#profile,#arm2Profile{min-width:0;max-width:62%;flex-shrink:1}
 #profileStatus{margin:8px 0;overflow-wrap:anywhere}
 #profileStatus.error{color:#a20d0d}
+.radius-actions{flex-wrap:wrap;gap:4px;margin-top:0}.radius-actions small{flex:1;min-width:120px}.radius-actions button{flex-shrink:0}
+[hidden]{display:none!important}
 </style></head>
 <body><h1>SpiraLight — Offline Pattern Designer</h1>
-<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.7.3</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
+<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.7.4</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
 <div class="card"><h2>LED arm profiles</h2>
 <div class="row"><label id="editorProfileLabel" for="profile">Primary LED arm profile</label><select id="profile"></select></div>
 <p id="geometryStatus" role="status" aria-live="polite"></p>
@@ -45,6 +47,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 <div class="row"><label for="profileOffset">First LED offset (mm)</label><input id="profileOffset" type="number" min="0" max="2000" step="any" inputmode="decimal"></div>
 <div class="row"><label for="profileDensity">LED density (LEDs/m)</label><input id="profileDensity" type="number" min="1" max="1000" step="any" inputmode="decimal"></div>
 <div class="row"><span>LED spacing</span><span id="profileSpacing">—</span></div>
+<div class="row parameter-row"><label for="profileRadius">Default Main Arm Radius (mm)</label><div class="stepper"><button type="button" data-field="profileRadius" data-delta="-10" aria-label="Decrease Default Main Arm Radius by 10">−10</button><button type="button" data-field="profileRadius" data-delta="-1" aria-label="Decrease Default Main Arm Radius by 1">−1</button><input id="profileRadius" type="number" min="1" max="2000" step="any" inputmode="decimal"><button type="button" data-field="profileRadius" data-delta="1" aria-label="Increase Default Main Arm Radius by 1">+1</button><button type="button" data-field="profileRadius" data-delta="10" aria-label="Increase Default Main Arm Radius by 10">+10</button></div></div><small>Design radius only. SpiraLight uses its saved installed radius.</small>
 <div class="row"><label for="profileBrightness">Master Brightness Limit (%)</label><input id="profileBrightness" type="number" min="1" max="100" step="1" inputmode="numeric"></div>
 <small>The brightness limit is stored in the profile for hardware exchange. It does not change pattern brightness.</small>
 <div class="profile-actions"><button type="button" class="primary" id="saveProfile">Save profile</button><button type="button" id="duplicateProfile">Save as new</button><button type="button" id="deleteProfile">Delete</button></div>
@@ -55,7 +58,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 <div class="row"><label for="conversionMethod">Optional conversion</label><select id="conversionMethod"><option value="indices">Preserve LED indices</option><option value="positions">Match physical positions</option></select></div><button id="convertGeometry" type="button">Convert to Target Arm</button><small>Loading and previewing a compatible pattern does not change its reference geometry.</small></div><div class="card"><div class="row"><label for="mode">Mode</label><select id="mode"><option value="symmetry">Symmetry Mode</option><option value="constant">Constant Ratio</option></select></div>
 <div class="row parameter-row"><label for="s">Symmetry / numerator (S)</label><div class="stepper"><button type="button" data-field="s" data-delta="-5" aria-label="Decrease Symmetry / numerator (S) by 5">−5</button><button type="button" data-field="s" data-delta="-1" aria-label="Decrease Symmetry / numerator (S) by 1">−1</button><input id="s" type="number" min="0" max="100" step="1" inputmode="numeric" value="5"><button type="button" data-field="s" data-delta="1" aria-label="Increase Symmetry / numerator (S) by 1">+1</button><button type="button" data-field="s" data-delta="5" aria-label="Increase Symmetry / numerator (S) by 5">+5</button></div></div>
 <div class="row parameter-row"><label for="r">Closure revolutions / denominator (R)</label><div class="stepper"><button type="button" data-field="r" data-delta="-5" aria-label="Decrease Closure revolutions / denominator (R) by 5">−5</button><button type="button" data-field="r" data-delta="-1" aria-label="Decrease Closure revolutions / denominator (R) by 1">−1</button><input id="r" type="number" min="1" max="100" step="1" inputmode="numeric" value="3"><button type="button" data-field="r" data-delta="1" aria-label="Increase Closure revolutions / denominator (R) by 1">+1</button><button type="button" data-field="r" data-delta="5" aria-label="Increase Closure revolutions / denominator (R) by 5">+5</button></div></div>
-<div class="row parameter-row"><label for="radius">Main Arm radius (mm)</label><div class="stepper"><button type="button" data-field="radius" data-delta="-10" aria-label="Decrease radius by 10">−10</button><button type="button" data-field="radius" data-delta="-1" aria-label="Decrease radius by 1">−1</button><input id="radius" type="number" min="1" max="2000" step="1" inputmode="numeric" value="380"><button type="button" data-field="radius" data-delta="1" aria-label="Increase radius by 1">+1</button><button type="button" data-field="radius" data-delta="10" aria-label="Increase radius by 10">+10</button></div></div>
+<div class="row parameter-row"><label id="radiusLabel" for="radius">Primary Main Arm Radius (mm)</label><div class="stepper"><button type="button" data-field="radius" data-delta="-10" aria-label="Decrease Primary Main Arm Radius by 10">−10</button><button type="button" data-field="radius" data-delta="-1" aria-label="Decrease Primary Main Arm Radius by 1">−1</button><input id="radius" type="number" min="1" max="2000" step="any" inputmode="decimal" value="380"><button type="button" data-field="radius" data-delta="1" aria-label="Increase Primary Main Arm Radius by 1">+1</button><button type="button" data-field="radius" data-delta="10" aria-label="Increase Primary Main Arm Radius by 10">+10</button></div></div><div class="row radius-actions"><small id="radiusProfileStatus"></small><button type="button" id="saveRadiusToProfile">Save to Profile</button></div>
 <div class="row parameter-row"><label for="exposure">Exposure (seconds)</label><div class="stepper"><button type="button" data-field="exposure" data-delta="-10" aria-label="Decrease exposure by 10 seconds">−10</button><button type="button" data-field="exposure" data-delta="-1" aria-label="Decrease exposure by 1 second">−1</button><input id="exposure" type="number" min="0.1" max="3600" step="0.1" inputmode="decimal" value="20"><button type="button" data-field="exposure" data-delta="1" aria-label="Increase exposure by 1 second">+1</button><button type="button" data-field="exposure" data-delta="10" aria-label="Increase exposure by 10 seconds">+10</button></div></div>
 <div class="row parameter-row"><label for="startAngle">LED Arm starting angle (degrees)</label><div class="stepper"><button type="button" data-field="startAngle" data-delta="-10" aria-label="Decrease LED Arm starting angle by 10 degrees">−10</button><button type="button" data-field="startAngle" data-delta="-1" aria-label="Decrease LED Arm starting angle by 1 degree">−1</button><input id="startAngle" type="number" min="-360" max="360" step="1" inputmode="decimal" value="0"><button type="button" data-field="startAngle" data-delta="1" aria-label="Increase LED Arm starting angle by 1 degree">+1</button><button type="button" data-field="startAngle" data-delta="10" aria-label="Increase LED Arm starting angle by 10 degrees">+10</button></div></div>
 <div class="row"><span>Main Arm speed</span><strong id="mainPeriod"></strong></div>
@@ -76,7 +79,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 <div class="row"><label for="compositionName">Composition name</label><input id="compositionName" type="text" maxlength="48" value="New Composition"></div>
 <div class="row"><span>LED Arm 1</span><strong>Current editor pattern</strong></div><small>Arm 1 radius uses the Main Arm radius in the pattern editor above.</small>
 <div class="row"><label for="arm2File">LED Arm 2</label><button type="button" id="chooseArm2">Load Pattern v2</button><button type="button" id="clearArm2">Clear</button></div>
-<div class="row"><label for="arm2Profile">Secondary LED arm profile</label><select id="arm2Profile"></select></div><small id="arm2Geometry"></small><div class="row"><label for="arm2Radius">Arm 2 Main Arm radius (mm)</label><input id="arm2Radius" type="number" min="1" max="2000" step="1" inputmode="numeric" value="500"></div>
+<div class="row"><label for="arm2Profile">Secondary LED arm profile</label><select id="arm2Profile"></select></div><small id="arm2Geometry"></small><div id="secondaryRadiusControls"><div class="row parameter-row"><label for="arm2Radius">Secondary Main Arm Radius (mm)</label><div class="stepper"><button type="button" data-field="arm2Radius" data-delta="-10" aria-label="Decrease Secondary Main Arm Radius by 10">−10</button><button type="button" data-field="arm2Radius" data-delta="-1" aria-label="Decrease Secondary Main Arm Radius by 1">−1</button><input id="arm2Radius" type="number" min="1" max="2000" step="any" inputmode="decimal" value="500"><button type="button" data-field="arm2Radius" data-delta="1" aria-label="Increase Secondary Main Arm Radius by 1">+1</button><button type="button" data-field="arm2Radius" data-delta="10" aria-label="Increase Secondary Main Arm Radius by 10">+10</button></div></div><div class="row radius-actions"><small id="arm2RadiusProfileStatus"></small><button type="button" id="saveArm2RadiusToProfile">Save to Profile</button></div></div>
 <input id="arm2File" type="file" accept=".json,application/json" hidden>
 <div class="row"><button type="button" id="editArm2">Edit Arm 2 in Pattern editor</button><button type="button" id="applyArm2" hidden>Apply Arm 2 changes</button><button type="button" id="cancelArm2" hidden>Cancel Arm 2 editing</button></div><small id="editorArmStatus"></small><small id="arm2Status">No second-arm pattern loaded</small><div class="row"><span>Composition Main Arm speed</span><strong id="compositionRPM">—</strong></div><small id="compositionTiming"></small>
 <canvas id="compositionPreview" width="600" height="600" aria-label="Combined composition preview"></canvas>
@@ -88,14 +91,17 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 const copy=v=>JSON.parse(JSON.stringify(v));
 const PROFILE_STORAGE="spiralight-designer-led-arm-profiles-v1";
 const ESP_ACTIVE_LIMIT=10;
-// Profile format intentionally matches SpiraLight firmware schema v1.
+// Firmware profile schema v1 with optional Designer mainRadiusMm metadata.
 // Density is an editing convenience; spacing is stored without rounding.
-const makeProfile=(id,name,ledCount,offsetMm,spacingMm,masterBrightness=20)=>({
- schemaVersion:1,type:"led-arm-profile",id,name,ledCount,offsetMm,spacingMm,masterBrightness
+const DEFAULT_RADIUS=[380,500]; // existing Designer defaults, not detected hardware
+const validRadius=r=>Number.isFinite(r)&&r>=1&&r<=2000;
+const makeProfile=(id,name,ledCount,offsetMm,spacingMm,masterBrightness=20,mainRadiusMm)=>({
+ schemaVersion:1,type:"led-arm-profile",id,name,ledCount,offsetMm,spacingMm,masterBrightness,
+ ...(mainRadiusMm===undefined?{}:{mainRadiusMm})
 });
 const initialProfiles=()=>[
- makeProfile("00000001","20 LED - 50 mm Offset",20,50,1000/60),
- makeProfile("00000002","18 LED - 80 mm Offset",18,80,1000/60)
+ makeProfile("00000001","20 LED - 50 mm Offset",20,50,1000/60,20,DEFAULT_RADIUS[0]),
+ makeProfile("00000002","18 LED - 80 mm Offset",18,80,1000/60,20,DEFAULT_RADIUS[1])
 ];
 function normalizeProfile(raw){
  if(!raw||raw.schemaVersion!==1||raw.type!=="led-arm-profile"||
@@ -103,8 +109,9 @@ function normalizeProfile(raw){
     !validGeometry(raw)||
     (raw.masterBrightness!==undefined&&(!Number.isInteger(raw.masterBrightness)||raw.masterBrightness<1||raw.masterBrightness>100)))
   throw Error("Invalid LED arm profile: check name, count, offset, density and brightness limit.");
+ if(raw.mainRadiusMm!==undefined&&!validRadius(raw.mainRadiusMm))throw Error("Invalid profile Main Arm Radius.");
  if(raw.id!==undefined&&(typeof raw.id!=="string"||! /^[0-9a-f]{8}$/.test(raw.id)))throw Error("Invalid profile ID.");
- return makeProfile(raw.id||"",raw.name,raw.ledCount,raw.offsetMm,raw.spacingMm,raw.masterBrightness??20);
+ return makeProfile(raw.id||"",raw.name,raw.ledCount,raw.offsetMm,raw.spacingMm,raw.masterBrightness??20,raw.mainRadiusMm);
 }
 function profileTarget(p){
  return {...p,maxActiveLeds:Math.min(ESP_ACTIVE_LIMIT,p.ledCount)};
@@ -253,10 +260,46 @@ function fillAssignment(select,target,referenceAvailable){
  if(referenceAvailable)select.append(option("reference","Use pattern reference geometry"));
  select.value=key;
 }
+function assignedRadius(target){
+ const p=findProfile(target?.id);
+ return p&&validRadius(p.mainRadiusMm)?p.mainRadiusMm:undefined;
+}
+function applyProfileRadius(target,field){
+ const value=assignedRadius(target);
+ if(value!==undefined)$(field).value=value;
+}
+function refreshRadiusUI(){
+ $("radiusLabel").textContent=(arm1EditingBackup?"Secondary":"Primary")+" Main Arm Radius (mm)";
+ for(const [target,field,status,button] of [
+  [targetArm,"radius","radiusProfileStatus","saveRadiusToProfile"],
+  [arm2Target,"arm2Radius","arm2RadiusProfileStatus","saveArm2RadiusToProfile"]
+ ]){
+  const profile=findProfile(target.id),radius=assignedRadius(target);
+  $(status).textContent=!profile?"No saved profile selected":radius===undefined?"Profile radius not yet saved":"Profile default: "+radius+" mm";
+  $(button).disabled=!profile||!validRadius(Number($(field).value))||(field==="arm2Radius"&&!!arm1EditingBackup);
+ }
+}
+function saveRadiusToProfile(target,field){
+ try{
+  const value=Number($(field).value),p=findProfile(target.id);
+  if(!p)throw Error("Select a saved LED arm profile.");
+  if(!validRadius(value))throw Error("Enter a valid Main Arm Radius.");
+  const next=copy(profileStore);
+  next.profiles.find(x=>x.id===p.id).mainRadiusMm=value;
+  persistProfiles(next);
+  // Saving the default changes the named profile but not the other arm's working radius.
+  refreshTargets(p.id);
+  if(managedProfileId===p.id)$("profileRadius").value=value;
+  message("Saved "+value+" mm to "+p.name+".");
+ }catch(e){message(e.message,true);}
+}
+$("saveRadiusToProfile").onclick=()=>saveRadiusToProfile(targetArm,"radius");
+$("saveArm2RadiusToProfile").onclick=()=>saveRadiusToProfile(arm2Target,"arm2Radius");
 function syncProfileUI(){
  $("editorProfileLabel").textContent=arm1EditingBackup?"Secondary LED arm profile":"Primary LED arm profile";
  fillAssignment($("profile"),targetArm,!!referenceArm);
  fillAssignment($("arm2Profile"),arm1EditingBackup?targetArm:arm2Target,!!arm2Pattern);
+ refreshRadiusUI();
 }
 function setTarget(a,allowIncompatible=false){
  if(!validTarget(a))throw Error("Invalid hardware profile. Check count, offset, spacing and active limit.");
@@ -266,7 +309,7 @@ function setTarget(a,allowIncompatible=false){
 }
 function switchTarget(a){
  // Never remove a LED or mutate the source reference geometry on selection.
- setTarget(a,true);renderLEDs();draw();
+ setTarget(a,true);applyProfileRadius(a,"radius");renderLEDs();draw();
  message(hardwareIssue(leds,targetArm)||"Target arm changed; reference geometry retained.",!!hardwareIssue(leds,targetArm));
 }
 function assignProfile(position,id){
@@ -293,6 +336,7 @@ function showProfile(p){
  $("profileOffset").value=p?.offsetMm??50;
  $("profileDensity").value=p?1000/p.spacingMm:60;
  $("profileBrightness").value=p?.masterBrightness??20;
+ $("profileRadius").value=p?.mainRadiusMm??"";
  refreshSpacing();
 }
 function refreshSpacing(){
@@ -310,14 +354,15 @@ function refreshManager(id=managedProfileId){
  $("deleteProfile").disabled=!editing;
  $("exportProfile").disabled=!editing;
  $("exportProfiles").disabled=!profileStore.profiles.length;
- showProfile(findProfile(managedProfileId)||{...targetArm,name:"",masterBrightness:targetArm.masterBrightness??20});
+ showProfile(findProfile(managedProfileId)||{...targetArm,name:"",masterBrightness:targetArm.masterBrightness??20,mainRadiusMm:validRadius(Number($("radius").value))?Number($("radius").value):DEFAULT_RADIUS[arm1EditingBackup?1:0]});
 }
 $("manageProfile").onchange=()=>{refreshManager($("manageProfile").value);profileMessage("");};
 function readProfileInputs(id,name){
  if(["profileCount","profileOffset","profileDensity","profileBrightness"].some(key=>$(key).value===""))throw Error("Enter all profile values.");
  return normalizeProfile(makeProfile(id,name??$("profileName").value.trim(),
  Number($("profileCount").value),Number($("profileOffset").value),
- 1000/Number($("profileDensity").value),Number($("profileBrightness").value)));
+ 1000/Number($("profileDensity").value),Number($("profileBrightness").value),
+ $("profileRadius").value===""?undefined:Number($("profileRadius").value)));
 }
 function ensureUniqueName(profiles,name,except=""){
  if(profiles.some(p=>p.id!==except&&p.name.toLowerCase()===name.toLowerCase()))throw Error("A profile with that name already exists.");
@@ -383,16 +428,19 @@ $("exportProfile").onclick=()=>{
 $("exportProfiles").onclick=()=>downloadProfiles(profileStore.profiles,"spiralight-led-arm-profiles.json");
 function equivalentProfile(a,b){
  return a.name.toLowerCase()===b.name.toLowerCase()&&a.ledCount===b.ledCount&&
- Math.abs(a.offsetMm-b.offsetMm)<1e-8&&Math.abs(a.spacingMm-b.spacingMm)<1e-8&&a.masterBrightness===b.masterBrightness;
+ Math.abs(a.offsetMm-b.offsetMm)<1e-8&&Math.abs(a.spacingMm-b.spacingMm)<1e-8&&a.masterBrightness===b.masterBrightness&&(b.mainRadiusMm===undefined||a.mainRadiusMm===b.mainRadiusMm);
 }
 function importProfileData(raw){
  const incoming=Array.isArray(raw)?raw:[raw];
  if(!incoming.length)throw Error("No LED arm profiles found.");
  // Validate every record before changing the stored library.
  const validated=incoming.map(normalizeProfile),next=copy(profileStore);
- let added=0,skipped=0,renamed=0,last="";
+ let added=0,skipped=0,renamed=0,enriched=0,last="";
+ const enrichedIds=[];
  for(let p of validated){
   if(next.profiles.some(x=>equivalentProfile(x,p))){skipped++;continue;}
+  const older=p.mainRadiusMm!==undefined?next.profiles.find(x=>x.mainRadiusMm===undefined&&equivalentProfile(x,{...p,mainRadiusMm:undefined})):null;
+  if(older){older.mainRadiusMm=p.mainRadiusMm;enriched++;last=older.id;enrichedIds.push(older.id);continue;}
   const name=uniqueCopyName(next.profiles,p.name);
   if(name!==p.name){
    // Repeated imports of a conflicting copy are also deduplicated.
@@ -407,8 +455,10 @@ function importProfileData(raw){
   if(!p.id||next.profiles.some(x=>x.id===p.id))p={...p,id:freshId(next.profiles)};
   p={...p,name};next.profiles.push(p);added++;last=p.id;
  }
- persistProfiles(next);refreshTargets();refreshManager(last||managedProfileId);
- return {added,skipped,renamed};
+ persistProfiles(next);
+ if(enrichedIds.length)for(const id of enrichedIds)refreshTargets(id);else refreshTargets();
+ refreshManager(last||managedProfileId);
+ return {added,skipped,renamed,enriched};
 }
 $("importProfiles").onclick=()=>$("profileFile").click();
 $("profileFile").onchange=async e=>{
@@ -416,7 +466,7 @@ $("profileFile").onchange=async e=>{
  try{
   if(file.size>262144)throw Error("Profile file exceeds 256 KiB.");
   const r=importProfileData(JSON.parse(await file.text()));
-  profileMessage("Imported "+r.added+"; "+r.skipped+" already present"+(r.renamed?"; "+r.renamed+" renamed to avoid overwriting": "")+".");
+  profileMessage("Imported "+r.added+"; "+r.skipped+" already present"+(r.enriched?"; "+r.enriched+" profile radius(es) added":"")+(r.renamed?"; "+r.renamed+" renamed to avoid overwriting": "")+".");
  }catch(err){profileMessage("Cannot import profiles: "+err.message,true);}
  finally{e.target.value="";}
 };
@@ -560,14 +610,17 @@ document.querySelectorAll("button[data-field][data-delta]").forEach(button=>{
  button.onclick=()=>{
   const input=$(button.dataset.field);
   const min=Number(input.min),max=Number(input.max),delta=Number(button.dataset.delta);
-  const current=Number(input.value);
-  const next=Math.min(max,Math.max(min,(Number.isFinite(current)?current:min)+delta));
-  input.value=String(Math.round(next*10)/10);
-  draw();
+  const current=input.value===""?NaN:Number(input.value);
+  const isRadius=["radius","arm2Radius","profileRadius"].includes(input.id||button.dataset.field);
+  const fallback=isRadius?DEFAULT_RADIUS[button.dataset.field==="arm2Radius"||arm1EditingBackup?1:0]:min;
+  const next=Math.min(max,Math.max(min,(Number.isFinite(current)?current:fallback)+delta));
+  input.value=String(isRadius?Math.round(next*1e6)/1e6:Math.round(next*10)/10);
+  if(button.dataset.field==="profileRadius")return;
+  if(button.dataset.field==="arm2Radius"){refreshRadiusUI();drawComposition();}else draw();
  };
 });
 for(const id of ["mode","s","r","radius","exposure","startAngle"])$(id).addEventListener("input",draw);
-$("reset").onclick=()=>{if(!confirm("Start a new pattern? Unsaved changes will be lost."))return;load({schemaVersion:1,name:"New Pattern",mode:"symmetry",symmetry:5,revolutions:3,mainRadiusMm:380,exposureSeconds:20,ledArm:referenceOf(targetArm),leds:[{index:1,color:"#ff0000",brightness:40}]});message("New pattern ready");};
+$("reset").onclick=()=>{if(!confirm("Start a new pattern? Unsaved changes will be lost."))return;load({schemaVersion:1,name:"New Pattern",mode:"symmetry",symmetry:5,revolutions:3,mainRadiusMm:validRadius(Number($("radius").value))?Number($("radius").value):assignedRadius(targetArm)??DEFAULT_RADIUS[arm1EditingBackup?1:0],exposureSeconds:20,ledArm:referenceOf(targetArm),leds:[{index:1,color:"#ff0000",brightness:40}]});message("New pattern ready");};
 $("exportV2").onclick=()=>{
  try{
   const p=exportV2(),blob=new Blob([JSON.stringify(p,null,2)],{type:"application/json"});
@@ -625,7 +678,7 @@ function drawComposition(){
  });
  ctx.globalAlpha=1;
 }
-$("arm2Radius").addEventListener("input",drawComposition);
+$("arm2Radius").addEventListener("input",()=>{refreshRadiusUI();drawComposition();});
 function captureEditor(){
  return {pattern:exportV2(),exposure:Number($("exposure").value),target:copy(targetArm)};
 }
@@ -644,6 +697,7 @@ function setArm2Editing(active){
  $("editArm2").hidden=active;$("applyArm2").hidden=!active;$("cancelArm2").hidden=!active;
  $("chooseArm2").disabled=active;$("clearArm2").disabled=active;$("arm2Profile").disabled=active;
  $("openComposition").disabled=active;$("exportComposition").disabled=active;
+ $("secondaryRadiusControls").hidden=active;refreshRadiusUI();
  $("editorArmStatus").textContent=active?"Editing LED Arm 2 above. Apply or Cancel to return to Arm 1.":"";
 }
 $("editArm2").onclick=()=>{
@@ -693,7 +747,7 @@ $("arm2Profile").onchange=()=>{
   const next=key==="reference"&&arm2Pattern?inferredTarget(arm2Pattern.referenceLedArm):findProfile(key)?profileTarget(findProfile(key)):null;
   if(!next)throw Error("Select a saved LED arm profile.");
   assignProfile(1,key==="reference"?null:key);
-  arm2Target=next;
+  arm2Target=next;applyProfileRadius(next,"arm2Radius");
   updateGeometryStatus();drawComposition();
   message(arm2Pattern&&hardwareIssue(arm2Pattern.leds,arm2Target)||"Secondary target updated; reference geometry retained.",!!(arm2Pattern&&hardwareIssue(arm2Pattern.leds,arm2Target)));
  }catch(e){syncProfileUI();message(e.message,true);}
@@ -763,7 +817,7 @@ $("exportComposition").onclick=()=>{
   message("Composition v2 export requested.");
  }catch(err){message("Cannot export Composition: "+err.message,true);}
 };
-const DESIGNER_VERSION="0.7.3";
+const DESIGNER_VERSION="0.7.4";
 $("checkUpdates").onclick=async()=>{
  const status=$("updateStatus"),button=$("checkUpdates");
  button.disabled=true;status.textContent="Checking for updates…";
@@ -789,6 +843,8 @@ $("checkUpdates").onclick=async()=>{
  }catch(e){status.textContent="Update failed: "+e.message;}
  finally{button.disabled=false;}
 };
+$("radius").value=assignedRadius(targetArm)??DEFAULT_RADIUS[0];
+$("arm2Radius").value=assignedRadius(arm2Target)??DEFAULT_RADIUS[1];
 syncProfileUI();refreshManager("");renderLEDs();draw();
 if(storeError)profileMessage(storeError,true);
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {

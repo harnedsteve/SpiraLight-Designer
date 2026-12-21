@@ -1,4 +1,4 @@
-# LED arm profile development (Designer 0.7.3)
+# LED arm profile development (Designer 0.7.4)
 
 The Designer stores named physical LED arm definitions independently of the
 primary and secondary positions. Choose an active profile for the primary
@@ -13,9 +13,22 @@ they never remap LED indices, source reference geometry, colors, brightness
 settings or effects. Loaded compositions use their original target geometry
 snapshots until the user explicitly selects a saved profile.
 
-The profile file format matches the firmware's existing schema v1
+The profile file format extends the firmware's existing schema v1
 `led-arm-profile` records: ID, name, LED count, first offset, spacing, and
-Master Brightness Limit. Density is entered in LEDs per metre and converted
+Master Brightness Limit, with optional Designer-only `mainRadiusMm` metadata.
+Both Designer positions have matching radius step controls and Save to Profile.
+Selecting a saved profile or starting a browser session uses its saved design
+radius; profiles without that field leave the current working radius unchanged
+when selected (the historical 380/500 mm defaults are used at initial startup).
+Saving a radius changes only the named profile default; the other position's
+working radius remains independent. Opening a saved pattern or Composition
+retains its recorded design radii; starting a new pattern retains the current
+working radius. Editing a profile default in Manage profiles does not change
+a working design until the profile is selected again. The firmware still uses
+its physically installed, independently saved radii; no firmware updates are
+required. Firmware profile exports lacking a radius preserve a matching
+Designer profile's saved radius. A newer profile import can fill in a missing
+radius without overwriting an existing radius. Density is entered in LEDs per metre and converted
 to spacing without rounding. The Designer's active LED limit follows the
 current ESP32 controller capacity (10, or the strip count if smaller). The
 master brightness limit is preserved for interchange, not applied to pattern

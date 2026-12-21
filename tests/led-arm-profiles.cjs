@@ -28,6 +28,13 @@ const file=(value,name)=>({name,mimeType:"application/json",buffer:Buffer.from(J
   const store=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),storageKey);
   assert.equal(await val("profile"),"00000001");
   assert.equal(await val("arm2Profile"),"00000002");
+  assert.equal(await val("radius"),"380");assert.equal(await val("arm2Radius"),"500");
+  await page.locator('button[data-field="radius"][data-delta="10"]').click();
+  await page.locator('button[data-field="arm2Radius"][data-delta="-10"]').click();
+  assert.equal(await val("radius"),"390");assert.equal(await val("arm2Radius"),"490");
+  await page.locator("#radius").fill("380");await page.locator("#saveRadiusToProfile").click();
+  await page.locator("#arm2Radius").fill("342");await page.locator("#saveArm2RadiusToProfile").click();
+  await page.reload();assert.equal(await val("radius"),"380");assert.equal(await val("arm2Radius"),"342");
   assert.equal(await page.locator("#profile option").count(),2);
   await page.locator("#profileManager summary").click();
   await page.locator("#profileName").fill("Short 72 density");
