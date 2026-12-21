@@ -134,3 +134,32 @@ Host tests exercise both arms, the shared timing and rotation, opposite pivot
 and LED orientation, optional starts, file round-trip and legacy import,
 secondary creation and transactional Apply/Cancel, pinning the combined view,
 and validation of illumination windows.
+
+## v0.7.8 — Independent pattern durations
+
+The active editor's **Pattern Duration (seconds)** belongs to that pattern
+alone. Its motor-speed readouts and timeline stop times describe standalone
+execution. Creating a secondary pattern initially copies the primary's
+duration, but subsequent edits and pattern imports keep both independent.
+
+Composition settings has a separate **Pattern Duration (seconds)** for the
+combined run, initialized from the primary when a second pattern is added.
+The combined preview shows the composition duration, shared Main Arm RPM,
+and the calculated illuminated duration and start/end for each pattern.
+The actual timing rule is unchanged: one shared Main Arm speed, the
+maximum of both closure revolution counts, and each pattern illuminating
+for its own closure revolutions. Optional illumination starts still default
+to zero. No camera shutter control or camera timing is represented.
+
+Composition exports keep the original individual pattern durations in the
+embedded patterns and store the composition duration at the outer level,
+using the existing v2 exposureSeconds fields. Imports use the outer
+duration only as a fallback for older embedded patterns missing a duration.
+A file saved by v0.7.7 with both durations overwritten by the common
+duration cannot recover the original durations without the original
+pattern files. Cancel restores composition timing and the previous
+patterns; Apply retains each arm's own duration. This supersedes the
+common-exposure editing and export behavior described in v0.7.7 above.
+No Phone UI or firmware changes. Host tests verify independent duration
+editing, imports, exports, speed calculations, apply/cancel and delayed
+illumination.
