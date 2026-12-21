@@ -26,10 +26,33 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 .led-color-well{display:inline-block;position:relative;width:72px;height:46px;box-sizing:border-box;border:1px solid #777;border-radius:6px;flex:none}
 .led-color-well input[type=color]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
 .led-color-well:focus-within{outline:2px solid #245fba;outline-offset:3px}
+.profile-actions{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+#profileManager{border-top:1px solid #ddd;padding-top:12px;margin-top:12px}
+#profileManager summary{font-weight:600;cursor:pointer}
+#profileManager select,#profile,#arm2Profile{min-width:0;max-width:62%;flex-shrink:1}
+#profileStatus{margin:8px 0;overflow-wrap:anywhere}
+#profileStatus.error{color:#a20d0d}
 </style></head>
 <body><h1>SpiraLight — Offline Pattern Designer</h1>
-<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.7.2</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
-<div class="card"><h2>LED arm hardware</h2><div class="row"><label for="profile">Target arm</label><select id="profile"><option value="esp32">ESP32-S3 · 20 LEDs</option><option value="pixelblaze">Pixelblaze · 18 LEDs</option><option value="custom">Custom geometry</option></select></div><div id="customProfile" hidden><div class="row"><label for="customCount">LED count</label><input id="customCount" type="number" min="1" max="256" step="1"></div><div class="row"><label for="customOffset">First LED offset (mm)</label><input id="customOffset" type="number" min="0" max="2000" step="0.1"></div><div class="row"><label for="customSpacing">LED spacing (mm)</label><input id="customSpacing" type="number" min="1" max="1000" step="any"></div><div class="row"><label for="customActive">Maximum active LEDs</label><input id="customActive" type="number" min="1" max="256" step="1"></div><button id="applyProfile" type="button">Apply custom profile</button></div><p id="geometryStatus" role="status" aria-live="polite"></p><div class="row"><label for="conversionMethod">Optional conversion</label><select id="conversionMethod"><option value="indices">Preserve LED indices</option><option value="positions">Match physical positions</option></select></div><button id="convertGeometry" type="button">Convert to Target Arm</button><small>Loading and previewing a compatible pattern does not change its reference geometry.</small></div><div class="card"><div class="row"><label for="mode">Mode</label><select id="mode"><option value="symmetry">Symmetry Mode</option><option value="constant">Constant Ratio</option></select></div>
+<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.7.3</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
+<div class="card"><h2>LED arm profiles</h2>
+<div class="row"><label id="editorProfileLabel" for="profile">Primary LED arm profile</label><select id="profile"></select></div>
+<p id="geometryStatus" role="status" aria-live="polite"></p>
+<details id="profileManager"><summary>Manage profiles</summary>
+<div class="row"><label for="manageProfile">Profile</label><select id="manageProfile"></select></div>
+<div class="row"><label for="profileName">Name</label><input id="profileName" type="text" maxlength="48"></div>
+<div class="row"><label for="profileCount">LED count</label><input id="profileCount" type="number" min="1" max="256" step="1" inputmode="numeric"></div>
+<div class="row"><label for="profileOffset">First LED offset (mm)</label><input id="profileOffset" type="number" min="0" max="2000" step="any" inputmode="decimal"></div>
+<div class="row"><label for="profileDensity">LED density (LEDs/m)</label><input id="profileDensity" type="number" min="1" max="1000" step="any" inputmode="decimal"></div>
+<div class="row"><span>LED spacing</span><span id="profileSpacing">—</span></div>
+<div class="row"><label for="profileBrightness">Master Brightness Limit (%)</label><input id="profileBrightness" type="number" min="1" max="100" step="1" inputmode="numeric"></div>
+<small>The brightness limit is stored in the profile for hardware exchange. It does not change pattern brightness.</small>
+<div class="profile-actions"><button type="button" class="primary" id="saveProfile">Save profile</button><button type="button" id="duplicateProfile">Save as new</button><button type="button" id="deleteProfile">Delete</button></div>
+<div class="profile-actions"><button type="button" id="importProfiles">Import profiles</button><button type="button" id="exportProfile">Export selected</button><button type="button" id="exportProfiles">Export all</button></div>
+<input type="file" accept=".json,application/json" id="profileFile" hidden>
+<p id="profileStatus" role="status" aria-live="polite"></p>
+</details>
+<div class="row"><label for="conversionMethod">Optional conversion</label><select id="conversionMethod"><option value="indices">Preserve LED indices</option><option value="positions">Match physical positions</option></select></div><button id="convertGeometry" type="button">Convert to Target Arm</button><small>Loading and previewing a compatible pattern does not change its reference geometry.</small></div><div class="card"><div class="row"><label for="mode">Mode</label><select id="mode"><option value="symmetry">Symmetry Mode</option><option value="constant">Constant Ratio</option></select></div>
 <div class="row parameter-row"><label for="s">Symmetry / numerator (S)</label><div class="stepper"><button type="button" data-field="s" data-delta="-5" aria-label="Decrease Symmetry / numerator (S) by 5">−5</button><button type="button" data-field="s" data-delta="-1" aria-label="Decrease Symmetry / numerator (S) by 1">−1</button><input id="s" type="number" min="0" max="100" step="1" inputmode="numeric" value="5"><button type="button" data-field="s" data-delta="1" aria-label="Increase Symmetry / numerator (S) by 1">+1</button><button type="button" data-field="s" data-delta="5" aria-label="Increase Symmetry / numerator (S) by 5">+5</button></div></div>
 <div class="row parameter-row"><label for="r">Closure revolutions / denominator (R)</label><div class="stepper"><button type="button" data-field="r" data-delta="-5" aria-label="Decrease Closure revolutions / denominator (R) by 5">−5</button><button type="button" data-field="r" data-delta="-1" aria-label="Decrease Closure revolutions / denominator (R) by 1">−1</button><input id="r" type="number" min="1" max="100" step="1" inputmode="numeric" value="3"><button type="button" data-field="r" data-delta="1" aria-label="Increase Closure revolutions / denominator (R) by 1">+1</button><button type="button" data-field="r" data-delta="5" aria-label="Increase Closure revolutions / denominator (R) by 5">+5</button></div></div>
 <div class="row parameter-row"><label for="radius">Main Arm radius (mm)</label><div class="stepper"><button type="button" data-field="radius" data-delta="-10" aria-label="Decrease radius by 10">−10</button><button type="button" data-field="radius" data-delta="-1" aria-label="Decrease radius by 1">−1</button><input id="radius" type="number" min="1" max="2000" step="1" inputmode="numeric" value="380"><button type="button" data-field="radius" data-delta="1" aria-label="Increase radius by 1">+1</button><button type="button" data-field="radius" data-delta="10" aria-label="Increase radius by 10">+10</button></div></div>
@@ -53,7 +76,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 <div class="row"><label for="compositionName">Composition name</label><input id="compositionName" type="text" maxlength="48" value="New Composition"></div>
 <div class="row"><span>LED Arm 1</span><strong>Current editor pattern</strong></div><small>Arm 1 radius uses the Main Arm radius in the pattern editor above.</small>
 <div class="row"><label for="arm2File">LED Arm 2</label><button type="button" id="chooseArm2">Load Pattern v2</button><button type="button" id="clearArm2">Clear</button></div>
-<div class="row"><label for="arm2Profile">Arm 2 target arm</label><select id="arm2Profile"><option value="pixelblaze">Pixelblaze · 18 LEDs</option><option value="esp32">ESP32-S3 · 20 LEDs</option><option value="reference">Use pattern reference geometry</option><option value="custom">Custom (edit Arm 2)</option></select></div><small id="arm2Geometry"></small><div class="row"><label for="arm2Radius">Arm 2 Main Arm radius (mm)</label><input id="arm2Radius" type="number" min="1" max="2000" step="1" inputmode="numeric" value="500"></div>
+<div class="row"><label for="arm2Profile">Secondary LED arm profile</label><select id="arm2Profile"></select></div><small id="arm2Geometry"></small><div class="row"><label for="arm2Radius">Arm 2 Main Arm radius (mm)</label><input id="arm2Radius" type="number" min="1" max="2000" step="1" inputmode="numeric" value="500"></div>
 <input id="arm2File" type="file" accept=".json,application/json" hidden>
 <div class="row"><button type="button" id="editArm2">Edit Arm 2 in Pattern editor</button><button type="button" id="applyArm2" hidden>Apply Arm 2 changes</button><button type="button" id="cancelArm2" hidden>Cancel Arm 2 editing</button></div><small id="editorArmStatus"></small><small id="arm2Status">No second-arm pattern loaded</small><div class="row"><span>Composition Main Arm speed</span><strong id="compositionRPM">—</strong></div><small id="compositionTiming"></small>
 <canvas id="compositionPreview" width="600" height="600" aria-label="Combined composition preview"></canvas>
@@ -62,12 +85,72 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 </div>
 <script>
 "use strict";
-const PROFILES={
- pixelblaze:{ledCount:18,offsetMm:80,spacingMm:1000/60,maxActiveLeds:10},
- esp32:{ledCount:20,offsetMm:50,spacingMm:1000/60,maxActiveLeds:10}
-};
 const copy=v=>JSON.parse(JSON.stringify(v));
-let targetArm=copy(PROFILES.esp32),arm2Target=copy(PROFILES.pixelblaze),referenceArm=null;
+const PROFILE_STORAGE="spiralight-designer-led-arm-profiles-v1";
+const ESP_ACTIVE_LIMIT=10;
+// Profile format intentionally matches SpiraLight firmware schema v1.
+// Density is an editing convenience; spacing is stored without rounding.
+const makeProfile=(id,name,ledCount,offsetMm,spacingMm,masterBrightness=20)=>({
+ schemaVersion:1,type:"led-arm-profile",id,name,ledCount,offsetMm,spacingMm,masterBrightness
+});
+const initialProfiles=()=>[
+ makeProfile("00000001","20 LED - 50 mm Offset",20,50,1000/60),
+ makeProfile("00000002","18 LED - 80 mm Offset",18,80,1000/60)
+];
+function normalizeProfile(raw){
+ if(!raw||raw.schemaVersion!==1||raw.type!=="led-arm-profile"||
+    typeof raw.name!=="string"||!raw.name.trim()||raw.name!==raw.name.trim()||raw.name.length>48||/[\x00-\x1f]/.test(raw.name)||
+    !validGeometry(raw)||
+    (raw.masterBrightness!==undefined&&(!Number.isInteger(raw.masterBrightness)||raw.masterBrightness<1||raw.masterBrightness>100)))
+  throw Error("Invalid LED arm profile: check name, count, offset, density and brightness limit.");
+ if(raw.id!==undefined&&(typeof raw.id!=="string"||! /^[0-9a-f]{8}$/.test(raw.id)))throw Error("Invalid profile ID.");
+ return makeProfile(raw.id||"",raw.name,raw.ledCount,raw.offsetMm,raw.spacingMm,raw.masterBrightness??20);
+}
+function profileTarget(p){
+ return {...p,maxActiveLeds:Math.min(ESP_ACTIVE_LIMIT,p.ledCount)};
+}
+function targetSnapshot(a){
+ return {ledCount:a.ledCount,offsetMm:a.offsetMm,spacingMm:a.spacingMm,maxActiveLeds:a.maxActiveLeds};
+}
+function validateStore(data){
+ if(!data||!Array.isArray(data.profiles)||!Array.isArray(data.assignments)||data.assignments.length!==2)throw Error("Invalid stored profile library.");
+ const profiles=data.profiles.map(normalizeProfile),ids=new Set(),names=new Set();
+ for(const p of profiles){
+  const name=p.name.toLowerCase();
+  if(!p.id||ids.has(p.id)||names.has(name))throw Error("Duplicate profile ID or name.");
+  ids.add(p.id);names.add(name);
+ }
+ if(data.assignments.some(id=>id!==null&&!ids.has(id)))throw Error("Invalid stored profile assignment.");
+ return {profiles,assignments:[...data.assignments]};
+}
+let storeError="";
+function loadProfileStore(){
+ try{
+  const raw=localStorage.getItem(PROFILE_STORAGE);
+  if(raw!==null)return validateStore(JSON.parse(raw));
+  const profiles=initialProfiles();
+  return {profiles,assignments:profiles.map(p=>p.id)};
+ }catch(e){
+  storeError="Cannot read saved profiles. Existing storage was not overwritten: "+e.message;
+  const profiles=initialProfiles();
+  return {profiles,assignments:profiles.map(p=>p.id)};
+ }
+}
+let profileStore=loadProfileStore();
+function persistProfiles(next){
+ if(storeError)throw Error(storeError);
+ const checked=validateStore(next);
+ localStorage.setItem(PROFILE_STORAGE,JSON.stringify(checked));
+ profileStore=checked;
+}
+const findProfile=id=>profileStore.profiles.find(p=>p.id===id);
+const freshId=profiles=>{
+ let id;
+ do{id=Array.from(crypto.getRandomValues(new Uint8Array(4)),n=>n.toString(16).padStart(2,"0")).join("");}while(profiles.some(p=>p.id===id));
+ return id;
+};
+const startTarget=i=>{const assigned=findProfile(profileStore.assignments[i]);return assigned?profileTarget(assigned):targetSnapshot(profileTarget(initialProfiles()[i]));};
+let targetArm=startTarget(0),arm2Target=startTarget(1),referenceArm=null;
 let LED_COUNT=targetArm.ledCount,OFFSET=targetArm.offsetMm,SPACING=targetArm.spacingMm,MAX_ACTIVE=targetArm.maxActiveLeds;
 const referenceOf=a=>({ledCount:a.ledCount,offsetMm:a.offsetMm,spacingMm:a.spacingMm});
 function validGeometry(a){
@@ -91,11 +174,15 @@ function hardwareIssue(ls,a){
  return "";
 }
 function profileKey(a){
- return Object.keys(PROFILES).find(k=>sameGeometry(a,PROFILES[k])&&a.maxActiveLeds===PROFILES[k].maxActiveLeds)||"custom";
+ // A composition/file snapshot is not an assignment, even if another profile
+ // has identical geometry. The assigned ID remains independent of geometry.
+ const saved=findProfile(a.id);
+ return saved&&sameGeometry(a,saved)&&a.maxActiveLeds===profileTarget(saved).maxActiveLeds?saved.id:"snapshot";
 }
 function inferredTarget(a){
- const match=Object.values(PROFILES).find(p=>sameGeometry(p,a));
- return match?copy(match):{...referenceOf(a),maxActiveLeds:Math.min(10,a.ledCount)};
+ // A file stores physical geometry, not a controller choice. Never silently select
+ // one of multiple named profiles with the same geometry.
+ return {...referenceOf(a),maxActiveLeds:Math.min(ESP_ACTIVE_LIMIT,a.ledCount)};
 }
 const $=id=>document.getElementById(id);
 let nextLedLabel=2;
@@ -146,6 +233,7 @@ function renderLEDs(){
  $("add").disabled=leds.length>=Math.min(MAX_ACTIVE,LED_COUNT);
 }
 function updateGeometryStatus(){
+ syncProfileUI();
  const a=referenceArm||referenceOf(targetArm),issue=hardwareIssue(leds,targetArm);
  $("ledGeometry").textContent=describe(targetArm)+" · up to "+MAX_ACTIVE+" active";
  $("geometryStatus").textContent=(issue?"Incompatible — "+issue:sameGeometry(a,targetArm)?"Compatible — matching geometry":"Compatible — different geometry; appearance may differ")+"\nReference: "+describe(a)+"\nTarget: "+describe(targetArm);
@@ -155,10 +243,20 @@ function updateGeometryStatus(){
  const secondTarget=arm1EditingBackup?targetArm:arm2Target;
  $("arm2Geometry").textContent=describe(secondTarget)+" · up to "+secondTarget.maxActiveLeds+" active";
 }
+function option(value,label,disabled=false){
+ const o=document.createElement("option");o.value=value;o.textContent=label;o.disabled=disabled;return o;
+}
+function fillAssignment(select,target,referenceAvailable){
+ const key=profileKey(target);
+ select.replaceChildren(...profileStore.profiles.map(p=>option(p.id,p.name)));
+ if(key==="snapshot")select.append(option("snapshot","Current geometry (not a saved profile)",true));
+ if(referenceAvailable)select.append(option("reference","Use pattern reference geometry"));
+ select.value=key;
+}
 function syncProfileUI(){
- const key=profileKey(targetArm);
- $("profile").value=key;$("customProfile").hidden=key!=="custom";
- for(const [id,value] of [["customCount",LED_COUNT],["customOffset",OFFSET],["customSpacing",SPACING],["customActive",MAX_ACTIVE]])$(id).value=value;
+ $("editorProfileLabel").textContent=arm1EditingBackup?"Secondary LED arm profile":"Primary LED arm profile";
+ fillAssignment($("profile"),targetArm,!!referenceArm);
+ fillAssignment($("arm2Profile"),arm1EditingBackup?targetArm:arm2Target,!!arm2Pattern);
 }
 function setTarget(a,allowIncompatible=false){
  if(!validTarget(a))throw Error("Invalid hardware profile. Check count, offset, spacing and active limit.");
@@ -167,19 +265,160 @@ function setTarget(a,allowIncompatible=false){
  syncProfileUI();
 }
 function switchTarget(a){
- // Keep the original indices even when some do not fit. The preview/export
- // is blocked until explicit conversion or editing; no silent clipping.
+ // Never remove a LED or mutate the source reference geometry on selection.
  setTarget(a,true);renderLEDs();draw();
  message(hardwareIssue(leds,targetArm)||"Target arm changed; reference geometry retained.",!!hardwareIssue(leds,targetArm));
 }
+function assignProfile(position,id){
+ const next=copy(profileStore);next.assignments[position]=id;
+ persistProfiles(next);
+}
 $("profile").onchange=()=>{
  const key=$("profile").value;
- if(key==="custom"){$("customProfile").hidden=false;return;}
- try{switchTarget(PROFILES[key]);}catch(e){syncProfileUI();message(e.message,true);}
+ try{
+  const next=key==="reference"&&referenceArm?inferredTarget(referenceArm):findProfile(key)?profileTarget(findProfile(key)):null;
+  if(!next)throw Error("Select a saved LED arm profile.");
+  // While editing Arm 2, Apply commits the selection and Cancel leaves its original assignment.
+  if(!arm1EditingBackup)assignProfile(0,key==="reference"?null:key);
+  switchTarget(next);
+ }catch(e){syncProfileUI();message(e.message,true);}
 };
-$("applyProfile").onclick=()=>{
- try{switchTarget({ledCount:Number($("customCount").value),offsetMm:Number($("customOffset").value),spacingMm:Number($("customSpacing").value),maxActiveLeds:Number($("customActive").value)});}
- catch(e){message(e.message,true);}
+let managedProfileId="";
+function profileMessage(text,error=false){
+ $("profileStatus").textContent=text;$("profileStatus").className=error?"error":"";
+}
+function showProfile(p){
+ $("profileName").value=p?.name||"";
+ $("profileCount").value=p?.ledCount??20;
+ $("profileOffset").value=p?.offsetMm??50;
+ $("profileDensity").value=p?1000/p.spacingMm:60;
+ $("profileBrightness").value=p?.masterBrightness??20;
+ refreshSpacing();
+}
+function refreshSpacing(){
+ const density=Number($("profileDensity").value);
+ $("profileSpacing").textContent=density>0&&Number.isFinite(density)?(1000/density).toFixed(3)+" mm":"—";
+}
+$("profileDensity").addEventListener("input",refreshSpacing);
+function refreshManager(id=managedProfileId){
+ managedProfileId=findProfile(id)?id:"";
+ const select=$("manageProfile");
+ select.replaceChildren(option("","New profile"),...profileStore.profiles.map(p=>option(p.id,p.name)));
+ select.value=managedProfileId;
+ const editing=!!managedProfileId;
+ $("duplicateProfile").disabled=!editing;
+ $("deleteProfile").disabled=!editing;
+ $("exportProfile").disabled=!editing;
+ $("exportProfiles").disabled=!profileStore.profiles.length;
+ showProfile(findProfile(managedProfileId)||{...targetArm,name:"",masterBrightness:targetArm.masterBrightness??20});
+}
+$("manageProfile").onchange=()=>{refreshManager($("manageProfile").value);profileMessage("");};
+function readProfileInputs(id,name){
+ if(["profileCount","profileOffset","profileDensity","profileBrightness"].some(key=>$(key).value===""))throw Error("Enter all profile values.");
+ return normalizeProfile(makeProfile(id,name??$("profileName").value.trim(),
+ Number($("profileCount").value),Number($("profileOffset").value),
+ 1000/Number($("profileDensity").value),Number($("profileBrightness").value)));
+}
+function ensureUniqueName(profiles,name,except=""){
+ if(profiles.some(p=>p.id!==except&&p.name.toLowerCase()===name.toLowerCase()))throw Error("A profile with that name already exists.");
+}
+function uniqueCopyName(profiles,name){
+ let n=2,candidate=name;
+ while(profiles.some(p=>p.name.toLowerCase()===candidate.toLowerCase())){
+  const suffix=" ("+(n++)+")";
+  candidate=name.slice(0,48-suffix.length)+suffix;
+ }
+ return candidate;
+}
+function refreshTargets(updatedId){
+ if(updatedId){
+  const p=findProfile(updatedId);
+  // Reusable definitions update every explicitly assigned occurrence. File
+  // snapshots and pattern reference geometry are not changed.
+  if(p&&targetArm.id===updatedId)setTarget(profileTarget(p),true);
+  if(p&&arm2Target.id===updatedId)arm2Target=profileTarget(p);
+  if(p&&arm1EditingBackup?.target.id===updatedId)arm1EditingBackup.target=profileTarget(p);
+ }
+ syncProfileUI();renderLEDs();draw();
+}
+function saveManagedProfile(asNew){
+ try{
+  // Validate the actual entered name, then generate a unique copy name if needed.
+  const next=copy(profileStore),id=!asNew&&managedProfileId?managedProfileId:freshId(next.profiles);
+  let p=readProfileInputs(id);
+  if(asNew)p={...p,name:uniqueCopyName(next.profiles,p.name)};
+  ensureUniqueName(next.profiles,p.name,id);
+  const index=next.profiles.findIndex(x=>x.id===id);
+  if(index<0)next.profiles.push(p);else next.profiles[index]=p;
+  persistProfiles(next);
+  refreshTargets(id);refreshManager(id);profileMessage("Saved "+p.name+".");
+ }catch(e){profileMessage(e.message,true);}
+}
+$("saveProfile").onclick=()=>saveManagedProfile(false);
+$("duplicateProfile").onclick=()=>saveManagedProfile(true);
+$("deleteProfile").onclick=()=>{
+ try{
+  const p=findProfile(managedProfileId);if(!p)return;
+  if(!confirm("Delete profile "+p.name+"? Pattern files will not change."))return;
+  const next=copy(profileStore);
+  next.profiles=next.profiles.filter(x=>x.id!==p.id);
+  next.assignments=next.assignments.map(id=>id===p.id?null:id);
+  persistProfiles(next);
+  // Preserve any working geometry as an unassigned snapshot.
+  if(targetArm.id===p.id)setTarget(targetSnapshot(targetArm),true);
+  if(arm2Target.id===p.id)arm2Target=targetSnapshot(arm2Target);
+  if(arm1EditingBackup?.target.id===p.id)arm1EditingBackup.target=targetSnapshot(arm1EditingBackup.target);
+  refreshTargets();refreshManager("");profileMessage("Deleted "+p.name+". Current pattern geometry retained.");
+ }catch(e){profileMessage(e.message,true);}
+};
+function downloadProfiles(value,filename){
+ const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:"application/json"}));
+ const link=document.createElement("a");link.href=url;link.download=filename;
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+$("exportProfile").onclick=()=>{
+ const p=findProfile(managedProfileId);
+ if(p)downloadProfiles(p,(p.name.replace(/[^a-zA-Z0-9_-]+/g,"-")||"led-arm")+"-led-arm-profile.json");
+};
+$("exportProfiles").onclick=()=>downloadProfiles(profileStore.profiles,"spiralight-led-arm-profiles.json");
+function equivalentProfile(a,b){
+ return a.name.toLowerCase()===b.name.toLowerCase()&&a.ledCount===b.ledCount&&
+ Math.abs(a.offsetMm-b.offsetMm)<1e-8&&Math.abs(a.spacingMm-b.spacingMm)<1e-8&&a.masterBrightness===b.masterBrightness;
+}
+function importProfileData(raw){
+ const incoming=Array.isArray(raw)?raw:[raw];
+ if(!incoming.length)throw Error("No LED arm profiles found.");
+ // Validate every record before changing the stored library.
+ const validated=incoming.map(normalizeProfile),next=copy(profileStore);
+ let added=0,skipped=0,renamed=0,last="";
+ for(let p of validated){
+  if(next.profiles.some(x=>equivalentProfile(x,p))){skipped++;continue;}
+  const name=uniqueCopyName(next.profiles,p.name);
+  if(name!==p.name){
+   // Repeated imports of a conflicting copy are also deduplicated.
+   const duplicate=next.profiles.find(x=>{
+      const suffix=x.name.match(/ \(\d+\)$/)?.[0];
+      return suffix&&x.name.toLowerCase()===(p.name.slice(0,48-suffix.length)+suffix).toLowerCase()&&
+         equivalentProfile(x,{...p,name:x.name});
+   });
+   if(duplicate){skipped++;continue;}
+   renamed++;
+  }
+  if(!p.id||next.profiles.some(x=>x.id===p.id))p={...p,id:freshId(next.profiles)};
+  p={...p,name};next.profiles.push(p);added++;last=p.id;
+ }
+ persistProfiles(next);refreshTargets();refreshManager(last||managedProfileId);
+ return {added,skipped,renamed};
+}
+$("importProfiles").onclick=()=>$("profileFile").click();
+$("profileFile").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  if(file.size>262144)throw Error("Profile file exceeds 256 KiB.");
+  const r=importProfileData(JSON.parse(await file.text()));
+  profileMessage("Imported "+r.added+"; "+r.skipped+" already present"+(r.renamed?"; "+r.renamed+" renamed to avoid overwriting": "")+".");
+ }catch(err){profileMessage("Cannot import profiles: "+err.message,true);}
+ finally{e.target.value="";}
 };
 $("convertGeometry").onclick=()=>{
  try{
@@ -434,7 +673,8 @@ $("applyArm2").onclick=()=>{
   const edited=exportV2(),arm1=arm1EditingBackup;
   const radius2=Number($("radius").value);
   if(!Number.isFinite(radius2)||radius2<1||radius2>2000)throw Error("Invalid Arm 2 radius");
-  arm2Pattern=edited;arm2Target=copy(targetArm);$("arm2Profile").value=profileKey(arm2Target);$("arm2Radius").value=radius2;
+  assignProfile(1,findProfile(targetArm.id)?targetArm.id:null);
+  arm2Pattern=edited;arm2Target=copy(targetArm);$("arm2Radius").value=radius2;
   arm1EditingBackup=null;
   restoreEditor(arm1);setArm2Editing(false);updateGeometryStatus();drawComposition();
   message("Arm 2 changes applied to Composition. Export to save them.");
@@ -449,13 +689,14 @@ $("cancelArm2").onclick=()=>{
 };
 $("arm2Profile").onchange=()=>{
  const key=$("arm2Profile").value;
- if(key==="reference"){
-  if(!arm2Pattern){message("Load an Arm 2 pattern first.",true);$("arm2Profile").value=profileKey(arm2Target);return;}
-  arm2Target=inferredTarget(arm2Pattern.referenceLedArm);
- }else if(key==="custom"){
-  message("Use Edit Arm 2 to enter custom hardware geometry.");$("arm2Profile").value=profileKey(arm2Target);return;
- }else arm2Target=copy(PROFILES[key]);
- updateGeometryStatus();drawComposition();
+ try{
+  const next=key==="reference"&&arm2Pattern?inferredTarget(arm2Pattern.referenceLedArm):findProfile(key)?profileTarget(findProfile(key)):null;
+  if(!next)throw Error("Select a saved LED arm profile.");
+  assignProfile(1,key==="reference"?null:key);
+  arm2Target=next;
+  updateGeometryStatus();drawComposition();
+  message(arm2Pattern&&hardwareIssue(arm2Pattern.leds,arm2Target)||"Secondary target updated; reference geometry retained.",!!(arm2Pattern&&hardwareIssue(arm2Pattern.leds,arm2Target)));
+ }catch(e){syncProfileUI();message(e.message,true);}
 };
 $("chooseArm2").onclick=()=>$("arm2File").click();
 $("clearArm2").onclick=()=>{arm2Pattern=null;$("arm2Status").textContent="No second-arm pattern loaded";drawComposition();};
@@ -465,7 +706,7 @@ $("arm2File").onchange=async e=>{
   if(file.size>262144)throw Error("File exceeds 256 KiB");
   const p=JSON.parse(await file.text());
   convertV2(p);
-  arm2Pattern=p;$("arm2Radius").value=p.designRadiusMm;if($("arm2Profile").value==="reference")arm2Target=inferredTarget(p.referenceLedArm);updateGeometryStatus();drawComposition();message(hardwareIssue(p.leds,arm2Target)||"Arm 2 pattern loaded.",!!hardwareIssue(p.leds,arm2Target));
+  arm2Pattern=p;$("arm2Radius").value=p.designRadiusMm;updateGeometryStatus();drawComposition();message(hardwareIssue(p.leds,arm2Target)||"Arm 2 pattern loaded.",!!hardwareIssue(p.leds,arm2Target));
  }catch(err){message("Cannot assign Arm 2: "+err.message,true);}
  finally{e.target.value="";}
 };
@@ -492,7 +733,7 @@ $("compositionFile").onchange=async e=>{
   converted.exposureSeconds=c.exposureSeconds;
   validate(converted);
   setTarget(first.targetLedArm||inferredTarget(first.pattern.referenceLedArm),true);
-  if(second){arm2Target=copy(second.targetLedArm||inferredTarget(second.pattern.referenceLedArm));$("arm2Profile").value=profileKey(arm2Target);}
+  if(second){arm2Target=copy(second.targetLedArm||inferredTarget(second.pattern.referenceLedArm));}
   load(converted);
   preservedEvents=JSON.parse(JSON.stringify(first.pattern.events));
   preservedOffset=first.pattern.motion.offsetAngleDeg;$("startAngle").value=preservedOffset;
@@ -514,7 +755,7 @@ $("exportComposition").onclick=()=>{
   const name=$("compositionName").value.trim();
   if(!name||name.length>48)throw Error("Enter a Composition name");
   const composition={schemaVersion:2,type:"composition",name,mainArmRevolutions:Math.max(p1.motion.revolutions,arm2Pattern?arm2Pattern.motion.revolutions:0),exposureSeconds:exposure,
-   arms:[{armId:"arm1",mainRadiusMm:radius,targetLedArm:copy(targetArm),pattern:p1},...(arm2Pattern?[{armId:"arm2",mainRadiusMm:radius2,targetLedArm:copy(arm2Target),pattern:arm2Pattern}]:[])]};
+   arms:[{armId:"arm1",mainRadiusMm:radius,targetLedArm:targetSnapshot(targetArm),pattern:p1},...(arm2Pattern?[{armId:"arm2",mainRadiusMm:radius2,targetLedArm:targetSnapshot(arm2Target),pattern:arm2Pattern}]:[])]};
   const blob=new Blob([JSON.stringify(composition,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download=(name.replace(/[^a-zA-Z0-9_-]+/g,"-").slice(0,48)||"composition")+"-cmp-v2.json";
@@ -522,7 +763,7 @@ $("exportComposition").onclick=()=>{
   message("Composition v2 export requested.");
  }catch(err){message("Cannot export Composition: "+err.message,true);}
 };
-const DESIGNER_VERSION="0.7.2";
+const DESIGNER_VERSION="0.7.3";
 $("checkUpdates").onclick=async()=>{
  const status=$("updateStatus"),button=$("checkUpdates");
  button.disabled=true;status.textContent="Checking for updates…";
@@ -548,7 +789,8 @@ $("checkUpdates").onclick=async()=>{
  }catch(e){status.textContent="Update failed: "+e.message;}
  finally{button.disabled=false;}
 };
-syncProfileUI();renderLEDs();draw();
+syncProfileUI();refreshManager("");renderLEDs();draw();
+if(storeError)profileMessage(storeError,true);
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => message("Offline installation failed: " + err.message, true)));
 }
