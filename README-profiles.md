@@ -68,3 +68,28 @@ storage. It covers CRUD, persistence, independent assignment, density
 conversion, firmware JSON, conflicts, invalid imports, original pattern
 reference geometry and effects, composition edit/apply/cancel, and storage
 errors. It does not establish actual browser rendering.
+
+## v0.7.5 — ESP32-S3 effect editor parity
+
+Integrates the existing experimental path-effect editor, exposure color timelines,
+visible-path brush, preview filters and pinned preview into the profile-enabled
+Designer. Uses the current Phone UI's interval renderer and event validation for
+the ESP32-S3 LED firmware (256 events / 48 KiB compact JSON per pattern). Opening
+an unsupported or invalid event collection reports an error without replacing
+the current draft. Export validates the complete collection; exported effects
+are not normalized, reordered or rewritten merely by opening a pattern or
+changing a target profile. Explicit LED-index changes move associated effects;
+removing an LED removes its effects. Clear effects removes path effects only,
+not exposure timelines.
+
+Composition previews render both event arrays independently using each arm's
+target geometry and pattern-local illumination progress. Arm 2 Apply/Cancel
+retains the primary pattern and its effects. This increment does not alter
+composition motion or start-angle conventions, firmware, or profile storage.
+The pinned preview copies the rendered image once rather than brightening it
+with multiple overlaid copies.
+
+Host regression tests additionally exercise effects import and validation,
+representative effect evaluation, editing, path tapping, brush undo, timeline
+creation, pin/unpin and composition apply/cancel with independent effects.
+Full physical render and browser interaction should be checked on the test page.

@@ -11,11 +11,18 @@ const key="spiralight-designer-led-arm-profiles-v1";
 const storage=new Map();
 const downloads=[];
 class Element {
- constructor(tag=""){this.tagName=tag;this.children=[];this.style={};this._value="";this.textContent="";this.disabled=false;this.hidden=false;}
+ constructor(tag=""){this.tagName=tag;this.children=[];this.style={};this._value="";this.textContent="";this.disabled=false;this.hidden=false;this.dataset={};this.classList={contains:c=>this.className===c,toggle:()=>{}};this.checked=false;}
  get value(){return this._value;}
  set value(v){this._value=String(v);}
- replaceChildren(...children){this.children=children;}
- append(...children){this.children.push(...children);}
+ replaceChildren(...children){this.children=[];this.append(...children);if(this.tagName==="select")this.value=children[0]?.value??"";}
+ append(...children){this.children.push(...children);for(const child of children){if(child instanceof Element){child.parentNode=this;child.parentElement=this;}}if(this.tagName==="select"&&!this.value)this.value=children[0]?.value??"";}
+ insertBefore(child,before){this.append(child);}
+ querySelectorAll(selector){return selector==="[data-time]"?this.children.flatMap(c=>(c.children||[]).filter(n=>n.dataset&&"time" in n.dataset)):[];}
+ get valueAsNumber(){return Number(this.value);}
+ getBoundingClientRect(){return {left:0,top:0,width:600,height:600};}
+ setPointerCapture(){}
+ dispatchEvent(event){this["on"+event.type]?.({target:this});}
+ scrollIntoView(){}
  addEventListener(name,fn){this["on"+name]=fn;}
  setAttribute(){}
  remove(){}
@@ -26,17 +33,17 @@ function start(){
  const elements=new Map(),stepButtons=[];
  for(const m of html.matchAll(/<([a-z][a-z0-9]*)\b[^>]*\bid="([^"]+)"[^>]*>/gi)){
   const el=new Element(m[1]);const val=m[0].match(/\bvalue="([^"]*)"/);if(val)el.value=val[1];
-  el.id=m[2];for(const attr of ["min","max"]){const v=m[0].match(new RegExp("\\b"+attr+'=\"([^\"]*)\"'));if(v)el[attr]=v[1];}
+  el.id=m[2];new Element("div").append(el);el.hidden=/\bhidden\b/.test(m[0]);el.checked=/\bchecked\b/.test(m[0]);for(const attr of ["min","max"]){const v=m[0].match(new RegExp("\\b"+attr+'=\"([^\"]*)\"'));if(v)el[attr]=v[1];}
   elements.set(m[2],el);
  }
  for(const m of html.matchAll(/<button[^>]*data-field="([^"]+)"[^>]*data-delta="([^"]+)"/g)){
   const button=new Element("button");button.dataset={field:m[1],delta:m[2]};stepButtons.push(button);
  }
- for(const [id,value] of Object.entries({mode:"symmetry",conversionMethod:"indices",radius:380,s:5,r:3,exposure:20,startAngle:0,arm2Radius:500,compositionName:"New Composition"}))elements.get(id).value=value;
+ for(const [id,value] of Object.entries({mode:"symmetry",conversionMethod:"indices",radius:380,s:5,r:3,exposure:20,startAngle:0,arm2Radius:500,compositionName:"New Composition",timelineSegments:5,effectType:"visual-path-color"}))elements.get(id).value=value;
  const cx=vm.createContext({
-  console,crypto,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},
+  console,crypto,TextEncoder,Option:class extends Element{constructor(label,value){super("option");this.textContent=label;this.value=value;}},Event:class{constructor(type){this.type=type;}},matchMedia:()=>({matches:false}),requestAnimationFrame:()=>1,cancelAnimationFrame:()=>{},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},
   document:{getElementById:id=>{if(!elements.has(id))throw Error("Unknown element "+id);return elements.get(id);},
-    createElement:tag=>new Element(tag),querySelectorAll:selector=>selector==="button[data-field][data-delta]"?stepButtons:selector==='button[data-field="r"]'?stepButtons.filter(b=>b.dataset.field==="r"):[],body:new Element("body")},
+    createElement:tag=>new Element(tag),querySelectorAll:selector=>selector==="button[data-field][data-delta]"?stepButtons:selector==='button[data-field="r"]'?stepButtons.filter(b=>b.dataset.field==="r"):[],body:new Element("body"),documentElement:new Element("html")},
   navigator:{},location:{},confirm:()=>true,setTimeout:()=>{},Blob:class{constructor(parts){this.data=parts.join("");}},
   URL:{createObjectURL:blob=>blob.data,revokeObjectURL:()=>{}}
  });
@@ -105,6 +112,79 @@ const pattern=(name,count,index,offset)=>({schemaVersion:2,type:"pattern",name,d
  assert.deepEqual(comp.arms[0].pattern,first);assert.deepEqual(comp.arms[1].pattern.events,second.events);
  await importFile("compositionFile",comp);assert.equal(app.el("profile").value,"snapshot");assert.equal(app.el("arm2Profile").value,"snapshot");
  assert.deepEqual(saved().assignments,["00000001",firmwareProfile.id]);assert.deepEqual(json(app.evaluate("exportV2()")),first);
+ // Effects parity: each of the five event kinds is accepted without rewriting.
+ const allEffects=[
+  {kind:"visual-path-color",ledIndex:1,position:.1,width:.1,color:"#aabbcc",brightness:45,repeat:false,fade:25},
+  {kind:"visual-path-gradient",ledIndex:1,position:.3,width:.12,color:"#ff0000",brightness:20,repeat:false,endColor:"#00ff00",endBrightness:80,middleColor:"#0000ff",middlePosition:30},
+  {kind:"visual-path-flash",ledIndex:1,position:.6,width:.2,color:"#ffffff",brightness:70,repeat:false,flashCount:4,flashDuty:30},
+  {kind:"visual-path-pulse",ledIndex:1,position:.9,width:.1,color:"#000000",brightness:90,repeat:false},
+  {kind:"exposure-color-timeline",ledIndex:1,stops:[{position:0,color:"#ff0000",brightness:0},{position:1,color:"#0000ff",brightness:60}],offset:.1,closureFade:15}
+ ];
+ const ep={...pattern("Effects",20,1,50),events:allEffects};
+ await importFile("importFile",ep);
+ assert.deepEqual(json(app.evaluate("exportV2()")).events,allEffects);
+ assert.equal(app.el("effectStatus").textContent.startsWith("5 / 256"),true);
+ app.select("effectSelect","1");assert.equal(app.el("effectType").value,"visual-path-gradient");
+ app.el("effectBrightness").value=33;app.el("effectBrightness").oninput();
+ assert.equal(app.evaluate("preservedEvents[1].brightness"),33);
+ assert.equal(app.evaluate("preservedEvents[0].brightness"),45);
+ const originalEvents=json(app.evaluate("exportV2().events"));
+ // Both arms can use the same LED index, but their event arrays remain independent.
+ const ep2={...pattern("Effects secondary",12,1,35),events:[{...allEffects[0],color:"#ffff00"}]};
+ await importFile("arm2File",ep2);
+ app.el("editArm2").click();app.select("effectSelect","0");
+ app.el("effectColor").value="#abcdef";app.el("effectColor").oninput();
+ app.el("cancelArm2").click();assert.deepEqual(json(app.evaluate("exportV2().events")),originalEvents);
+ assert.deepEqual(json(app.evaluate("arm2Pattern.events")),ep2.events);
+ app.el("editArm2").click();app.select("effectSelect","0");
+ app.el("effectColor").value="#abcdef";app.el("effectColor").oninput();
+ app.el("applyArm2").click();assert.deepEqual(json(app.evaluate("exportV2().events")),originalEvents);
+ assert.equal(app.evaluate("arm2Pattern.events[0].color"),"#abcdef");
+ app.el("exportComposition").click();
+ const effectComp=JSON.parse(downloads.at(-1).href);
+ assert.deepEqual(effectComp.arms[0].pattern.events,originalEvents);
+ assert.equal(effectComp.arms[1].pattern.events[0].color,"#abcdef");
+ await importFile("compositionFile",effectComp);assert.deepEqual(json(app.evaluate("exportV2().events")),originalEvents);
+ // Moving an LED index moves its path and timeline events; geometry selection never remaps them.
+ app.evaluate("moveLedEffects(1,2);leds[0].index=2;renderLEDs();draw()");
+ assert(app.evaluate("preservedEvents.every(e=>e.ledIndex===2)"));
+ app.el("add").click();app.evaluate("removeLedEffects(2);leds=leds.filter(l=>l.index!==2);renderLEDs();draw()");
+ assert.equal(app.evaluate("preservedEvents.length"),0);
+ // Verify the actual preview evaluator against simple expected firmware outcomes.
+ const evaluated=code=>json(app.evaluate(code));
+ assert.deepEqual(evaluated('previewEffectAt({color:"#ff0000",brightness:20},[],500000,0,null)'),{color:"#ff0000",brightness:20,gradient:false});
+ assert.equal(app.evaluate('previewEffectAt({color:"#ff0000",brightness:20},previewEffectIntervals([{kind:"visual-path-pulse",ledIndex:1,position:.5,width:.2,repeat:false,color:"#000000",brightness:80}],1,0).effects,500000,0,null).brightness'),80);
+ assert.equal(app.evaluate('previewTimelineColor({color:"#ff0000",brightness:20},{stops:[{position:0,color:"#ff0000",brightness:40},{position:1,color:"#0000ff",brightness:40}],closureFade:20},1000000).color'),"#ff0000");
+ assert.equal(app.evaluate('previewEffectAt({color:"#ff0000",brightness:20},previewEffectIntervals([{kind:"visual-path-color",ledIndex:1,position:.1,width:.04,repeat:true,color:"#00ff00",brightness:60}],1,5).effects,300000,5,null).color'),"#00ff00");
+ // Invalid imports leave the draft untouched; exact event count and byte limits apply per pattern.
+ const beforeBad=json(app.evaluate("exportV2()"));
+ await importFile("importFile",{...ep,events:[{...allEffects[0],kind:"unsupported"}]});
+ assert.deepEqual(json(app.evaluate("exportV2()")),beforeBad);
+ assert(app.el("status").textContent.includes("Unsupported effect kind"));
+ assert.throws(()=>app.evaluate('validateImportedEvents(Array(257).fill({}),leds)'),/256/);
+ assert.throws(()=>app.evaluate('validateImportedEvents([{kind:"visual-path-color",ledIndex:leds[0].index,position:.5,width:.1,color:"#ff0000",brightness:30,repeat:false,extra:"x".repeat(49152)}],leds)'),/48 KB/);
+ await importFile("importFile",{...ep,events:[{...allEffects[4],stops:[{position:0,color:"#ff0000",brightness:20},{position:.0000001,color:"#00ff00",brightness:20},{position:1,color:"#0000ff",brightness:20}]}]});
+ assert(app.el("status").textContent.includes("Invalid exposure timeline stop"));
+ // Real path click, brush and timeline controls operate on the selected editor geometry.
+ await importFile("importFile",{...ep,events:[]});
+ app.select("effectLed","1");
+ const point=evaluated("editorPath(leds[0])(.25)");
+ app.el("preview").onclick({clientX:point[0],clientY:point[1]});
+ assert.equal(app.evaluate("preservedEvents.length"),1);
+ app.el("add").click();
+ app.el("brushMode").checked=true;app.el("brushMode").onchange();
+ app.evaluate("hiddenPreviewLEDs.add(leds.find(l=>l.index!==1))");
+ app.el("brushBrightness").value=37;
+ app.el("preview").onpointerdown({button:0,pointerId:1,clientX:point[0],clientY:point[1]});
+ app.el("preview").onpointerup({pointerId:1,clientX:point[0],clientY:point[1]});
+ assert(app.evaluate("preservedEvents.length>1&&preservedEvents.every(e=>e.ledIndex===1)"));
+ app.el("undoEffect").click();assert.equal(app.evaluate("preservedEvents.length"),1);
+ app.el("brushMode").checked=false;app.el("brushMode").onchange();
+ app.select("timelineLed","1");app.el("timelineSegments").value=5;app.el("timelineEnabled").checked=true;app.el("timelineEnabled").onchange();
+ assert(app.evaluate("selectedTimeline().stops.length===6"));
+ app.el("clearEffects").click();assert.equal(app.evaluate("preservedEvents.length"),1);assert.equal(app.evaluate("preservedEvents[0].kind"),"exposure-color-timeline");
+ app.el("pinPreview").click();assert.equal(app.el("pinnedPreview").hidden,false);
+ app.el("unpinPreview").click();assert.equal(app.el("pinnedPreview").hidden,true);
  // Legacy profile brightness defaults to firmware's 20%; no assignment overwritten.
  await importFile("profileFile",{...firmwareProfile,id:"98765432",name:"Legacy",masterBrightness:undefined});
  assert.equal(saved().profiles.find(p=>p.name==="Legacy").masterBrightness,20);
