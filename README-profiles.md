@@ -186,3 +186,19 @@ angles modulo 360; whole dark turns in old delays may disappear. A new
 composition requiring extra travel is not executable by old firmware
 or editable by earlier Designers that reject the extended revolution count.
 The Phone UI v0.1.68 supports matching angle-based controls.
+
+## v0.7.10 — Dark mode
+
+The header includes a Dark mode checkbox. On first visit the interface follows
+the device's color-scheme preference; manually selecting light or dark saves
+that choice in browser-local storage. The theme is applied early in the
+page head before rendering. The preference belongs to the browser and origin,
+not to a pattern, profile or controller setting. If browser storage is
+unavailable, the toggle still works until the page is reloaded.
+
+Dark mode changes the page, cards, text, form controls, buttons and browser
+theme-color metadata. It does not filter the preview canvases, change an LED
+color or brightness, or change layout, timing or effects. The test page and
+Designer on the same origin share the preference. Theme initialization and
+persistence are covered by tests/dark-mode.cjs. Controller UI preferences
+are independent because the Phone UI is served from the controller's origin.
