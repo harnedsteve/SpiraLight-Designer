@@ -17,6 +17,7 @@ small{color:#555}.card{background:white;padding:16px;border-radius:12px;margin:1
 .preview-filters label{display:inline-flex;align-items:center;min-height:44px}
 @media(min-width:650px){.effect-controls{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto}}
 #pathEffectsCard .row{flex-wrap:wrap}
+#pathEffectsCard label[for="effectFade"]{display:block;margin-top:12px}
 @media(max-width:400px){.effect-controls{grid-template-columns:minmax(0,1fr) auto}}
 label{font-weight:600}input,select,button{font:inherit;max-width:100%;box-sizing:border-box}
 input[type=number]{width:120px}input[type=text]{width:100%}
@@ -59,7 +60,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 [hidden]{display:none!important}
 </style></head>
 <body><h1>SpiraLight — Offline Pattern Designer</h1>
-<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.7.5</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
+<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.7.6</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
 <div class="card"><h2>LED arm profiles</h2>
 <div class="row"><label id="editorProfileLabel" for="profile">Primary LED arm profile</label><select id="profile"></select></div>
 <p id="geometryStatus" role="status" aria-live="polite"></p>
@@ -1383,7 +1384,7 @@ $("exportComposition").onclick=()=>{
   message("Composition v2 export requested.");
  }catch(err){message("Cannot export Composition: "+err.message,true);}
 };
-const DESIGNER_VERSION="0.7.5";
+const DESIGNER_VERSION="0.7.6";
 $("checkUpdates").onclick=async()=>{
  const status=$("updateStatus"),button=$("checkUpdates");
  button.disabled=true;status.textContent="Checking for updates…";
