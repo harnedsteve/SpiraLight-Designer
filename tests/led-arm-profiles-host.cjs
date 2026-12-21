@@ -193,9 +193,9 @@ const pattern=(name,count,index,offset)=>({schemaVersion:2,type:"pattern",name,d
  const dualImport=async(id,value)=>dual.el(id).onchange({target:{files:[{size:100,text:async()=>JSON.stringify(value)}],value:"file"}});
  dual.enter({s:5,r:3,exposure:30,name:"Primary S5 R3"});
  dual.el("r").oninput();const primaryDraft=json(dual.evaluate("exportV2()"));
- assert.equal(dual.el("primaryIlluminationStart").value,"0");
- assert.equal(dual.el("secondaryIlluminationStart").value,"0");
- assert.equal(dual.el("illuminationOptions").hidden,true);
+ assert.equal(dual.el("primaryPatternRotation").value,"0");
+ assert.equal(dual.el("secondaryPatternRotation").value,"0");
+ assert.equal(dual.el("rotationOptions").hidden,true);
  assert.equal(dual.el("compositionDurationControls").hidden,true);
  dual.el("editArm2").click();assert.equal(dual.el("editorArmStatus").textContent,"Editing secondary LED arm");
  assert.equal(dual.el("profile").value,saved().assignments[1]);
@@ -219,11 +219,23 @@ const pattern=(name,count,index,offset)=>({schemaVersion:2,type:"pattern",name,d
  dual.step("compositionDuration",10);assert.equal(dual.el("compositionDuration").value,"40");
  assert.equal(dual.el("exposure").value,"15");
  dual.step("compositionDuration",-10);assert.equal(dual.el("compositionDuration").value,"30");
- assert.equal(dual.el("primaryIlluminationStart").disabled,true);
- assert.equal(dual.el("secondaryIlluminationStart").max,"20");
+ assert.equal(dual.el("primaryPatternRotation").disabled,false);
+ assert.equal(dual.el("secondaryPatternRotation").max,"360");
+ assert(dual.el("rotationDurationSummary").textContent.includes("30.000 s (within Pattern Duration)"));
+ // A rotation of the longest pattern extends the envelope without changing
+ // the nominal RPM or either arm's illumination duration.
+ dual.el("primaryPatternRotation").value=45;dual.el("primaryPatternRotation").oninput();
+ const extended=json(dual.evaluate("currentTimingPlan()"));
+ assert.equal(extended.shared,4);assert.equal(extended.mainRPM,6);
+ assert.deepEqual(extended.arms.map(w=>[w.start,w.end]),[[1.25,31.25],[0,10]]);
+ assert.equal(extended.illuminationEnd,31.25);
+ assert(dual.el("rotationDurationSummary").textContent.includes("31.250 s (1.250 s beyond Pattern Duration)"));
+ dual.el("resetPatternRotations").click();
+ dual.step("secondaryPatternRotation",10);assert.equal(dual.el("secondaryPatternRotation").value,"10");
+ dual.step("secondaryPatternRotation",-10);assert.equal(dual.el("secondaryPatternRotation").value,"0");
  const noDelay=json(dual.evaluate("editorPath(leds[0])(0)"));
  assert(Math.abs(noDelay[0]-300)<1e-9&&noDelay[1]>300,"secondary starts outward at opposite pivot");
- dual.el("secondaryIlluminationStart").value=2.5;dual.el("secondaryIlluminationStart").oninput();
+ dual.el("secondaryPatternRotation").value=90;dual.el("secondaryPatternRotation").oninput();
  const delay=json(dual.evaluate("currentTimingPlan()"));assert.deepEqual(delay.arms.map(w=>[w.start,w.end]),[[0,30],[2.5,12.5]]);
  assert(Math.abs(delay.arms[1].rotation-Math.PI/2)<1e-10);
  // For every phase, delay is a rigid rotation of the entire LED path.
@@ -259,20 +271,22 @@ const pattern=(name,count,index,offset)=>({schemaVersion:2,type:"pattern",name,d
  assert.equal(timedComp.mainArmRevolutions,3);assert.equal(timedComp.exposureSeconds,30);
  assert.deepEqual(timedComp.arms.map(a=>a.pattern.exposureSeconds),[30,15]);
  assert.deepEqual(timedComp.arms.map(a=>a.illuminationStartSeconds),[0,2.5]);
+ assert.deepEqual(timedComp.arms.map(a=>a.patternRotationDegrees),[0,90]);
+ assert.equal(timedComp.illuminationEndSeconds,30);
  assert(timedComp.arms.every(a=>a.pattern.illuminationStartSeconds===undefined));
  assert.deepEqual(timedComp.arms[0].pattern.events,primaryDraft.events);
  const secondaryBefore=json(dual.evaluate("arm2Pattern"));
- dual.el("secondaryIlluminationStart").value=20.01;dual.el("secondaryIlluminationStart").oninput();
+ dual.el("secondaryPatternRotation").value=360.01;dual.el("secondaryPatternRotation").oninput();
  assert.equal(dual.el("exportComposition").disabled,true);
- assert(dual.el("illuminationIssue").textContent.includes("between 0 and 20"));
+ assert(dual.el("rotationIssue").textContent.includes("0 to 360"));
  assert.equal(dual.el("exportV2").disabled,false,"timing is composition metadata only");
- dual.el("secondaryIlluminationStart").value=2.5;dual.el("secondaryIlluminationStart").oninput();
+ dual.el("secondaryPatternRotation").value=90;dual.el("secondaryPatternRotation").oninput();
  dual.el("editArm2").click();dual.el("exposure").value=45;dual.el("exposure").oninput();
  dual.el("compositionDuration").value=40;dual.el("compositionDuration").oninput();
- dual.el("secondaryIlluminationStart").value=4;dual.el("secondaryIlluminationStart").oninput();
+ dual.el("secondaryPatternRotation").value=37.5;dual.el("secondaryPatternRotation").oninput();
  dual.el("cancelArm2").click();assert.equal(dual.el("exposure").value,"30");
  assert.equal(dual.el("compositionDuration").value,"30");
- assert.equal(dual.el("secondaryIlluminationStart").value,"2.5");assert.deepEqual(json(dual.evaluate("arm2Pattern")),secondaryBefore);
+ assert.equal(dual.el("secondaryPatternRotation").value,"90");assert.deepEqual(json(dual.evaluate("arm2Pattern")),secondaryBefore);
  dual.el("editArm2").click();dual.el("exposure").value=45;dual.el("exposure").oninput();
  dual.el("compositionDuration").value=40;dual.el("compositionDuration").oninput();
  dual.el("applyArm2").click();assert.equal(dual.el("exposure").value,"30");
@@ -284,22 +298,40 @@ const pattern=(name,count,index,offset)=>({schemaVersion:2,type:"pattern",name,d
  assert.equal(dual.el("compositionRPM").textContent,"4.50 RPM");
  // Reload timed composition; old schema-v2 compositions lacking start fields default to zero.
  await dualImport("compositionFile",timedComp);
- assert.equal(dual.el("exposure").value,"30");assert.equal(dual.el("compositionDuration").value,"30");assert.equal(dual.el("secondaryIlluminationStart").value,"2.5");
+ assert.equal(dual.el("exposure").value,"30");assert.equal(dual.el("compositionDuration").value,"30");assert.equal(dual.el("secondaryPatternRotation").value,"90");
  dual.el("editArm2").click();assert.equal(dual.el("exposure").value,"15");dual.el("cancelArm2").click();
- assert.equal(dual.el("illuminationOptions").open,true);
+ assert.equal(dual.el("rotationOptions").open,true);
  dual.el("exportComposition").click();assert.deepEqual(JSON.parse(downloads.at(-1).href),timedComp);
- const oldComp=json(timedComp);oldComp.arms.forEach(a=>delete a.illuminationStartSeconds);
+ const legacyComp=json(timedComp);legacyComp.arms.forEach(a=>delete a.patternRotationDegrees);
+ await dualImport("compositionFile",legacyComp);
+ assert.deepEqual(json(dual.evaluate("readPatternRotations()")),[0,90]);
+ const oldComp=json(legacyComp);oldComp.arms.forEach(a=>delete a.illuminationStartSeconds);
  await dualImport("compositionFile",oldComp);
- assert.deepEqual(json(dual.evaluate("readIlluminationStarts()")),[0,0]);
- const invalidComp=json(timedComp);invalidComp.arms[0].illuminationStartSeconds=1;
+ assert.deepEqual(json(dual.evaluate("readPatternRotations()")),[0,0]);
+ const invalidComp=json(timedComp);invalidComp.arms[0].patternRotationDegrees=361;
  await dualImport("compositionFile",invalidComp);
  assert(dual.el("status").textContent.includes("Cannot open Composition"));
- assert.deepEqual(json(dual.evaluate("readIlluminationStarts()")),[0,0]);
+ assert.deepEqual(json(dual.evaluate("readPatternRotations()")),[0,0]);
  // The primary can be delayed instead if it has fewer revolutions. No LCM.
- const shorter=json(dual.evaluate("compositionTimingPlan([2,3],30,[5,0])"));
+ const shorter=json(dual.evaluate("compositionTimingPlan([2,3],30,[180,0])"));
  assert.equal(shorter.shared,3);assert.equal(shorter.arms[0].duration,20);
  assert.deepEqual(shorter.arms.map(w=>[w.start,w.end]),[[5,25],[0,30]]);
- assert.throws(()=>dual.evaluate("compositionTimingPlan([2,3],30,[11,0])"),/Primary illumination/);
+ assert.throws(()=>dual.evaluate("compositionTimingPlan([2,3],30,[361,0])"),/0 to 360/);
+ const equal=json(dual.evaluate("compositionTimingPlan([3,3],30,[0,37.5])"));
+ assert.equal(equal.shared,4);assert.equal(equal.mainRPM,6);
+ assert(Math.abs(equal.illuminationEnd-31.041666666666668)<1e-9);
+ assert.equal(equal.arms[1].duration,30);
+ assert.equal(dual.evaluate("compositionTimingPlan([3,3],30,[360,360]).shared"),3);
+ // Export and import a composition whose illumination actually extends.
+ await dualImport("compositionFile",timedComp);
+ dual.el("primaryPatternRotation").value=45;dual.el("primaryPatternRotation").oninput();
+ dual.el("exportComposition").click();
+ const extendedComp=JSON.parse(downloads.at(-1).href);
+ assert.equal(extendedComp.mainArmRevolutions,4);assert.equal(extendedComp.exposureSeconds,30);
+ assert.equal(extendedComp.illuminationEndSeconds,31.25);
+ await dualImport("compositionFile",extendedComp);
+ assert.equal(dual.el("primaryPatternRotation").value,"45");
+ assert(dual.el("rotationDurationSummary").textContent.includes("1.250 s beyond Pattern Duration"));
  // Loading a secondary file preserves its standalone duration and leaves composition duration alone.
  const other={...pattern("Replacement",12,1,35),exposureSeconds:15};
  await dualImport("arm2File",other);assert.equal(dual.el("exposure").value,"30");
@@ -314,9 +346,9 @@ const pattern=(name,count,index,offset)=>({schemaVersion:2,type:"pattern",name,d
  assert.equal(dual.el("exposure").value,"30");assert.equal(dual.evaluate("arm2Pattern.exposureSeconds"),30);
  dual.el("clearArm2").click();
  assert.equal(dual.el("compositionDurationControls").hidden,true);
- assert.equal(dual.el("illuminationOptions").hidden,true);
+ assert.equal(dual.el("rotationOptions").hidden,true);
  assert.equal(dual.el("previewModes").hidden,true);
- assert.deepEqual(json(dual.evaluate("readIlluminationStarts()")),[0,0]);
+ assert.deepEqual(json(dual.evaluate("readPatternRotations()")),[0,0]);
  // Legacy profile brightness defaults to firmware's 20%; no assignment overwritten.
  await importFile("profileFile",{...firmwareProfile,id:"98765432",name:"Legacy",masterBrightness:undefined});
  assert.equal(saved().profiles.find(p=>p.name==="Legacy").masterBrightness,20);

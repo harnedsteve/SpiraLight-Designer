@@ -1,4 +1,4 @@
-const CACHE="spiralight-designer-v32";
+const CACHE="spiralight-designer-v33";
 const ASSETS=["./index.html","./manifest.webmanifest","./icon.svg"];
 self.addEventListener("install",event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));

@@ -62,17 +62,17 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 #armEditorControls small,#compositionPreviewStatus{display:block;overflow-wrap:anywhere}
 #previewModes{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
 #previewModes button[aria-pressed="true"]{background:#245fba;color:white;border-color:#245fba}
-#illuminationOptions{margin:12px 0}
-#illuminationOptions summary{cursor:pointer;font-weight:600}
-#illuminationOptions .row{flex-wrap:wrap}
-#illuminationOptions .row input{width:100px}
-#illuminationOptions small{display:block}
+#rotationOptions{margin:12px 0}
+#rotationOptions summary{cursor:pointer;font-weight:600}
+#rotationOptions .row{flex-wrap:wrap}
+
+#rotationOptions small{display:block}
 #compositionTiming{display:block;white-space:pre-line}
 #pinnedTitle{margin:0 0 4px;text-align:center;font-size:.85rem;color:#f1f2f4}
 [hidden]{display:none!important}
 </style></head>
 <body><h1>SpiraLight — Offline Pattern Designer</h1>
-<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.7.8 · Profile test</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
+<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.7.9 · Profile test</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
 <div class="card" id="armEditorControls"><h2 id="editorArmStatus">Editing primary LED arm</h2>
 <div class="profile-actions"><button type="button" id="editArm2">Create secondary pattern</button><button type="button" id="chooseArm2">Load secondary pattern</button><button type="button" id="clearArm2" hidden>Clear secondary pattern</button><button type="button" class="primary" id="applyArm2" hidden>Apply &amp; return to primary</button><button type="button" id="cancelArm2" hidden>Cancel secondary edits</button></div>
 <small id="arm2Status" role="status" aria-live="polite">No secondary pattern loaded</small><input id="arm2File" type="file" accept=".json,application/json" hidden>
@@ -110,11 +110,11 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 <div id="brushControls" hidden><label>Color <input id="brushColor" type="color" value="#00ffff"></label><label>Width (px) <input id="brushWidth" type="number" inputmode="numeric" min="8" max="100" value="24"></label><label>Brightness (%) <input id="brushBrightness" type="number" inputmode="numeric" min="0" max="100" value="40"></label></div>
 <canvas id="preview" width="600" height="600"></canvas><small id="brushStatus" role="status" hidden></small><aside id="pinnedPreview" hidden aria-label="Pinned preview"><p id="pinnedTitle">Pinned pattern preview</p><canvas id="pinnedCanvas" width="600" height="600"></canvas><div class="pin-actions"><button type="button" id="expandPreview">Expand</button><button type="button" id="unpinPreview">Unpin</button></div></aside><div id="previewFilters" class="preview-filters" role="group" aria-label="LED paths in preview"></div>
 <div id="combinedPreviewPanel" hidden><canvas id="compositionPreview" width="600" height="600" aria-label="Combined composition preview"></canvas><small id="compositionPreviewStatus" role="status"></small><div class="row"><span>Composition duration</span><strong id="compositionDurationReadout">—</strong></div><div class="row"><span>Shared Main Arm speed</span><strong id="compositionRPM">—</strong></div><small id="compositionTiming"></small></div>
-<details id="illuminationOptions" hidden><summary id="illuminationSummary">Illumination starts (optional)</summary>
-<div class="row"><label for="primaryIlluminationStart">Primary start (seconds)</label><input id="primaryIlluminationStart" type="number" min="0" step="any" inputmode="decimal" value="0"></div><small id="primaryStartLimit"></small>
-<div class="row"><label for="secondaryIlluminationStart">Secondary start (seconds)</label><input id="secondaryIlluminationStart" type="number" min="0" step="any" inputmode="decimal" value="0"></div><small id="secondaryStartLimit"></small>
-<button type="button" id="resetIlluminationStarts">Reset both to zero</button><small id="illuminationIssue" role="status" aria-live="polite"></small>
-</details></section>
+<details id="rotationOptions" hidden><summary id="rotationSummary">Pattern rotation (optional)</summary>
+<div class="row parameter-row"><label for="primaryPatternRotation">Primary Pattern Rotation (degrees)</label><div class="stepper"><button type="button" data-field="primaryPatternRotation" data-delta="-10" aria-label="Change primary pattern rotation by -10 degrees">-10°</button><button type="button" data-field="primaryPatternRotation" data-delta="-1" aria-label="Change primary pattern rotation by -1 degrees">-1°</button><input id="primaryPatternRotation" type="number" min="0" max="360" step="any" inputmode="decimal" value="0"><button type="button" data-field="primaryPatternRotation" data-delta="1" aria-label="Change primary pattern rotation by +1 degrees">+1°</button><button type="button" data-field="primaryPatternRotation" data-delta="10" aria-label="Change primary pattern rotation by +10 degrees">+10°</button></div></div>
+<div class="row parameter-row"><label for="secondaryPatternRotation">Secondary Pattern Rotation (degrees)</label><div class="stepper"><button type="button" data-field="secondaryPatternRotation" data-delta="-10" aria-label="Change secondary pattern rotation by -10 degrees">-10°</button><button type="button" data-field="secondaryPatternRotation" data-delta="-1" aria-label="Change secondary pattern rotation by -1 degrees">-1°</button><input id="secondaryPatternRotation" type="number" min="0" max="360" step="any" inputmode="decimal" value="0"><button type="button" data-field="secondaryPatternRotation" data-delta="1" aria-label="Change secondary pattern rotation by +1 degrees">+1°</button><button type="button" data-field="secondaryPatternRotation" data-delta="10" aria-label="Change secondary pattern rotation by +10 degrees">+10°</button></div></div>
+<button type="button" id="resetPatternRotations">Reset both to zero</button><small id="rotationIssue" role="status" aria-live="polite"></small>
+</details><small id="rotationDurationSummary" role="status" hidden></small></section>
 <section class="card"><h2>LEDs</h2><small id="ledGeometry"></small><button id="add">Add LED</button><div id="leds"></div></section></div>
 <section class="card" id="pathEffectsCard"><h2>Visual color effects</h2><small>Choose an LED, then tap its path. The tap sets the center; adjust position and width below. Symmetry repeats the highlight on all petals. At crossings, refine the selection with the position slider.</small><div class="effect-controls"><div class="effect-field"><label for="effectSelect">Select effect</label><select id="effectSelect"></select></div><button type="button" id="newEffect">New Effect</button><div class="effect-field"><label for="effectLed">Effect LED</label><select id="effectLed"></select></div><div class="effect-field effect-color"><label id="effectColorLabel" for="effectColor">Color</label><input id="effectColor" type="color" value="#00ffff"></div></div><div class="row"><label for="effectRepeat"><input id="effectRepeat" type="checkbox" checked> Apply to all petals</label></div><label for="effectPosition">Position along petal</label><div class="row effect-slider"><button type="button" id="effectMinus" aria-label="Decrease effect position">−</button><input id="effectPosition" type="range" min="0" max="1000" value="500"><button type="button" id="effectPlus" aria-label="Increase effect position">+</button></div><div class="row"><label for="effectType">Effect type</label><select id="effectType"><option value="visual-path-color">Solid color</option><option value="visual-path-gradient">Color gradient</option><option value="visual-path-flash">Flash burst</option><option value="visual-path-pulse">Brightness pulse</option></select></div><div id="flashOptions" hidden><div class="row"><label for="flashCount">Flash count</label><input id="flashCount" type="number" min="1" max="12" value="3"></div><div class="row"><label for="flashDuty">Lit per flash (%)</label><input id="flashDuty" type="number" min="5" max="95" value="50"></div></div><div id="gradientEnd" hidden><div class="row"><label><input id="middleStop" type="checkbox"> Add middle color</label></div><div id="middleOptions" hidden><div class="row"><label for="middleColor">Middle color</label><input id="middleColor" type="color" value="#ffaa00"></div><label for="middlePosition">Middle position (<output id="middlePositionValue" for="middlePosition">50%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="middlePosition" data-step="-1" aria-label="Decrease middle position">−</button><input id="middlePosition" type="range" min="5" max="95" value="50"><button type="button" data-effect-slider="middlePosition" data-step="1" aria-label="Increase middle position">+</button></div><small>Middle brightness: <output id="middleBrightnessValue">40%</output> (calculated from start and end brightness; black is off).</small></div><div class="row"><label id="effectEndColorLabel" for="effectEndColor">End color</label><input id="effectEndColor" type="color" value="#ff00ff"></div><label for="effectEndBrightness"><span id="effectEndBrightnessLabel">End brightness</span> (<output id="effectEndBrightnessValue">40%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="effectEndBrightness" data-step="-1" aria-label="Decrease end brightness">−</button><input id="effectEndBrightness" type="range" min="0" max="100" value="40"><button type="button" data-effect-slider="effectEndBrightness" data-step="1" aria-label="Increase end brightness">+</button></div></div><label for="effectWidth">Effect width</label><div class="row effect-slider"><button type="button" data-effect-slider="effectWidth" data-step="-1" aria-label="Decrease effect width">−</button><input id="effectWidth" type="range" min="2" max="400" value="80"><button type="button" data-effect-slider="effectWidth" data-step="1" aria-label="Increase effect width">+</button></div><div class="row"><small id="effectAdjustStatus">Tap a path to create an effect.</small></div><label for="effectBrightness"><span id="effectBrightnessLabel">Effect brightness</span>: <output id="effectBrightnessValue">100%</output></label><div class="row effect-slider"><button type="button" data-effect-slider="effectBrightness" data-step="-1" aria-label="Decrease effect brightness">−</button><input id="effectBrightness" type="range" min="0" max="100" value="100"><button type="button" data-effect-slider="effectBrightness" data-step="1" aria-label="Increase effect brightness">+</button></div><small>0% or black turns the LED off during a color effect. A brightness pulse uses the underlying LED color.</small><label for="effectFade">Effect fade (<output id="effectFadeValue" for="effectFade">0%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="effectFade" data-step="-1" aria-label="Decrease effect fade">−</button><input id="effectFade" type="range" min="0" max="100" value="0" aria-describedby="effectFadeHelp"><button type="button" data-effect-slider="effectFade" data-step="1" aria-label="Increase effect fade">+</button></div><small id="effectFadeHelp">0% gives a hard edge. At 100%, the effect reaches full strength only at its center.</small><button type="button" id="undoEffect">Undo effect</button><button type="button" id="clearEffects">Clear effects</button><small id="effectStatus"></small></section>
 <div class="card"><h2>Exposure color transitions</h2><small>Change an LED’s base color throughout the exposure. Existing path effects are applied over the changing base. Supported by the current ESP32-S3 LED firmware. Stop times use the individual pattern duration. In a composition, the same color transitions are scaled to that arm’s actual illumination duration.</small><div class="row"><label for="timelineLed">LED</label><select id="timelineLed"></select><label><input type="checkbox" id="timelineEnabled"> Enable color transitions</label></div><div id="timelineControls" hidden><div class="row"><label for="timelineSegments">Equal time segments</label><select id="timelineSegments"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select><button type="button" id="timelineRedistribute">Set equal segments</button></div><small>Setting equal segments redistributes the stops and samples the existing colors at the new times. Edit each stop independently; the first and last positions are fixed.</small><div id="timelineStops"></div><div class="row"><label><input type="checkbox" id="timelineClose"> Fade across closure</label></div><div id="timelineClosureOptions" hidden><label for="timelineClosureFade">Closure fade (<output id="timelineClosureValue">10%</output> of exposure)</label><div class="row effect-slider"><button type="button" id="timelineClosureMinus">−</button><input id="timelineClosureFade" type="range" min="1" max="50" value="10"><button type="button" id="timelineClosurePlus">+</button></div><small>The final portion fades back to the first color. Start and end meet smoothly.</small></div><canvas id="timelineBar" width="600" height="32" aria-label="Exposure color timeline" style="width:100%;height:32px"></canvas><div class="row"><button type="button" id="timelineCopy">Apply to checked preview LEDs</button></div><small>Uses the same LED checkboxes as the brush. Copies are independent and can be edited separately.</small><div class="row"><label for="timelineStagger">Offset between LEDs (%)</label><input id="timelineStagger" type="range" min="0" max="25" step="1" value="0"><output id="timelineStaggerValue">0%</output></div><small>Optional stagger shifts each copied timeline by an additional fraction of the exposure, in ascending LED index order starting with the selected LED. With a stagger, closure fading is enabled for all copies.</small></div><small id="timelineStatus" role="status"></small></div>
@@ -133,7 +133,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 <div class="row"><label for="compositionName">Composition name</label><input id="compositionName" type="text" maxlength="48" value="New Composition"></div>
 <div class="row"><label for="arm2Profile">Secondary LED arm profile</label><select id="arm2Profile"></select></div><small id="arm2Geometry"></small><div id="secondaryRadiusControls"><div class="row parameter-row"><label for="arm2Radius">Secondary Main Arm Radius (mm)</label><div class="stepper"><button type="button" data-field="arm2Radius" data-delta="-10" aria-label="Decrease Secondary Main Arm Radius by 10">−10</button><button type="button" data-field="arm2Radius" data-delta="-1" aria-label="Decrease Secondary Main Arm Radius by 1">−1</button><input id="arm2Radius" type="number" min="1" max="2000" step="any" inputmode="decimal" value="500"><button type="button" data-field="arm2Radius" data-delta="1" aria-label="Increase Secondary Main Arm Radius by 1">+1</button><button type="button" data-field="arm2Radius" data-delta="10" aria-label="Increase Secondary Main Arm Radius by 10">+10</button></div></div><div class="row radius-actions"><small id="arm2RadiusProfileStatus"></small><button type="button" id="saveArm2RadiusToProfile">Save to Profile</button></div></div>
 <div class="row"><button class="primary" type="button" id="exportComposition">Export Composition v2</button><button type="button" id="openComposition">Open Composition v2</button></div><input id="compositionFile" type="file" accept=".json,application/json" hidden>
-<small>Each pattern completes once. Illumination starts are saved in the composition, not in the individual pattern files. Enter any nonzero starts in the Phone UI when running the two patterns.</small>
+<small>Each pattern completes once. Rotation is saved in the composition, not in individual pattern files. Enter the same rotation angles in the Phone UI when running both patterns.</small>
 </div>
 <script>
 "use strict";
@@ -524,32 +524,46 @@ let arm2Pattern=null;
 let arm1EditingBackup=null;
 let arm2HiddenIndices=[];
 let previewMode="pattern",pinnedPreviewMode="pattern";
-const startFields=["primaryIlluminationStart","secondaryIlluminationStart"];
+const rotationFields=["primaryPatternRotation","secondaryPatternRotation"];
 function hasSecondPattern(){return !!(arm1EditingBackup||arm2Pattern);}
 function editorRevolutions(){
  const r=Number($("r").value);
  return arm1EditingBackup?[arm1EditingBackup.pattern.motion.revolutions,r]:arm2Pattern?[r,arm2Pattern.motion.revolutions]:[r];
 }
-function readIlluminationStarts(){
- return startFields.map(id=>$(id).value.trim()===""?NaN:Number($(id).value));
+function readPatternRotations(){
+ return rotationFields.map(id=>$(id).value.trim()===""?NaN:Number($(id).value));
 }
-function writeIlluminationStarts(starts){
- startFields.forEach((id,i)=>$(id).value=String(starts[i]??0));
+function writePatternRotations(starts){
+ rotationFields.forEach((id,i)=>$(id).value=String(starts[i]??0));
 }
-function compositionTimingPlan(revolutions,exposure,starts){
+function compositionTimingPlan(revolutions,exposure,degrees){
  if(!Number.isFinite(exposure)||exposure<0.1||exposure>3600||revolutions.some(r=>!Number.isInteger(r)||r<1||r>100))throw Error("Enter valid closure revolutions and composition pattern duration.");
- const shared=Math.max(...revolutions);
+ if(degrees.length!==revolutions.length||degrees.some(d=>!Number.isFinite(d)||d<0||d>360))throw Error("Enter pattern rotations from 0 to 360 degrees.");
+ const normalized=degrees.map(d=>d===360?0:d);
+ const base=Math.max(...revolutions),shared=Math.max(...revolutions.map((r,i)=>r+(normalized[i]>0?1:0)));
+ const turnSeconds=exposure/base;
  const arms=revolutions.map((r,i)=>{
-  const duration=exposure*r/shared,latest=exposure*(shared-r)/shared;
-  const start=starts[i];
-  if(!Number.isFinite(start)||start<0||start>latest+1e-9)throw Error((i===0?"Primary":"Secondary")+" illumination start must be between 0 and "+String(Math.floor(latest*1e6)/1e6)+" s.");
-  return {start,duration,end:start+duration,latest,rotation:2*Math.PI*shared*start/exposure};
+  const angle=normalized[i],start=turnSeconds*(angle/360),duration=turnSeconds*r;
+  return {start,duration,end:start+duration,degrees:angle,rotation:angle*Math.PI/180};
  });
- return {shared,exposure,mainRPM:60*shared/exposure,arms};
+ const illuminationEnd=Math.max(...arms.map(w=>w.end));
+ return {base,shared,exposure,mainRPM:60*base/exposure,illuminationEnd,extension:Math.max(0,illuminationEnd-exposure),arms};
+}
+// Earlier composition files stored seconds. Preserve their visible angular
+// displacement; whole dark revolutions are no longer needed.
+function legacyPatternRotations(revolutions,seconds,starts){
+ const shared=Math.max(...revolutions);
+ if(!Number.isFinite(seconds)||seconds<=0||starts.some((start,i)=>!Number.isFinite(start)||start<0||start>seconds*(shared-revolutions[i])/shared+1e-9))
+  throw Error("Invalid legacy illumination timing.");
+ return starts.map(start=>{
+  const angle=360*shared*start/seconds;
+  const turns=Math.round(angle/360);
+  return Math.abs(angle-360*turns)<1e-8?0:angle%360;
+ });
 }
 function compositionDurationSeconds(){return Number($(hasSecondPattern()?"compositionDuration":"exposure").value);}
 function currentTimingPlan(){
- return compositionTimingPlan(editorRevolutions(),compositionDurationSeconds(),hasSecondPattern()?readIlluminationStarts():[0]);
+ return compositionTimingPlan(editorRevolutions(),compositionDurationSeconds(),hasSecondPattern()?readPatternRotations():[0]);
 }
 function pathForArm(m,armIndex,rotation,radius,d,scale){
  const start=m.offsetAngleDeg*Math.PI/180,phase=armIndex*Math.PI+rotation;
@@ -593,39 +607,32 @@ function syncCompositionUI(){
  $("mainPeriodLabel").textContent=paired?"Main Arm speed (standalone)":"Main Arm speed";
  $("ledPeriodLabel").textContent=paired?"LED Arm motor speed (standalone)":"LED Arm motor speed";
  $("compositionDurationControls").hidden=!paired;
- $("illuminationOptions").hidden=!paired;
+ $("rotationOptions").hidden=!paired;
  $("arm2Profile").disabled=editing;$("openComposition").disabled=editing;
  $("secondaryRadiusControls").hidden=editing;
  syncPreviewMode();refreshRadiusUI();
 }
-function syncIlluminationTiming(){
- const paired=hasSecondPattern(),revs=editorRevolutions(),seconds=compositionDurationSeconds();
- const starts=readIlluminationStarts(),shared=Math.max(...revs);
- startFields.forEach((id,i)=>{
-  const limit=paired&&Number.isFinite(seconds)&&seconds>0&&Number.isInteger(shared)&&shared>0&&Number.isInteger(revs[i])?Math.max(0,seconds*(shared-revs[i])/shared):0;
-  $(id).max=String(limit);
-  $(id).disabled=!paired||(limit===0&&starts[i]===0);
-  const limitId=i===0?"primaryStartLimit":"secondaryStartLimit";
-  $(limitId).textContent="Latest start: "+String(Math.floor(limit*1e6)/1e6)+" s";
- });
- const fmt=n=>Number.isFinite(n)?Number(n.toFixed(6))+" s":"—";
- $("illuminationSummary").textContent="Illumination starts (primary "+fmt(starts[0])+" · secondary "+fmt(starts[1])+")";
+function syncRotationTiming(){
+ const paired=hasSecondPattern(),angles=readPatternRotations();
+ rotationFields.forEach(id=>$(id).disabled=!paired);
+ const fmt=n=>Number.isFinite(n)?Number(n.toFixed(6))+"°":"—";
+ $("rotationSummary").textContent="Pattern rotation (primary "+fmt(angles[0])+" · secondary "+fmt(angles[1])+")";
+ const durationSummary=$("rotationDurationSummary");
+ durationSummary.hidden=!paired;durationSummary.textContent="";
  try{
   const timing=currentTimingPlan();
-  $("illuminationIssue").textContent="";
-  if(paired)timing.arms.forEach((w,i)=>{
-   const id=i===0?"primaryStartLimit":"secondaryStartLimit";
-   $(id).textContent+=" · Drawing: "+w.duration.toFixed(2)+" s · Rotation: "+(w.rotation*180/Math.PI%360).toFixed(1)+"°";
-  });
+  $("rotationIssue").textContent="";
+  if(paired)durationSummary.textContent="Illumination ends at: "+timing.illuminationEnd.toFixed(3)+" s"+
+    (timing.extension>1e-8?" ("+timing.extension.toFixed(3)+" s beyond Pattern Duration)":" (within Pattern Duration)");
   return timing;
  }catch(e){
-  $("illuminationIssue").textContent=paired?e.message:"";
-  if(paired)$("illuminationSummary").textContent+=" — check timing";
+  $("rotationIssue").textContent=paired?e.message:"";
+  if(paired)$("rotationSummary").textContent+=" — check rotation";
   return null;
  }
 }
-startFields.forEach(id=>$(id).addEventListener("input",draw));
-$("resetIlluminationStarts").onclick=()=>{writeIlluminationStarts([0,0]);draw();};
+rotationFields.forEach(id=>$(id).addEventListener("input",draw));
+$("resetPatternRotations").onclick=()=>{writePatternRotations([0,0]);draw();};
 function message(text,error=false){$("status").textContent=text;$("status").className=error?"error":"";}
 const hiddenPreviewLEDs=new WeakSet();
 function renderPreviewFilters(){
@@ -1309,9 +1316,10 @@ document.querySelectorAll("button[data-field][data-delta]").forEach(button=>{
   const min=Number(input.min),max=Number(input.max),delta=Number(button.dataset.delta);
   const current=input.value===""?NaN:Number(input.value);
   const isRadius=["radius","arm2Radius","profileRadius"].includes(input.id||button.dataset.field);
+  const isRotation=rotationFields.includes(button.dataset.field);
   const fallback=isRadius?DEFAULT_RADIUS[button.dataset.field==="arm2Radius"||arm1EditingBackup?1:0]:min;
   const next=Math.min(max,Math.max(min,(Number.isFinite(current)?current:fallback)+delta));
-  input.value=String(isRadius?Math.round(next*1e6)/1e6:Math.round(next*10)/10);
+  input.value=String(isRadius||isRotation?Math.round(next*1e6)/1e6:Math.round(next*10)/10);
   if(button.dataset.field==="profileRadius")return;
   if(button.dataset.field==="arm2Radius"){refreshRadiusUI();drawComposition();}else draw();
  };
@@ -1342,15 +1350,15 @@ $("importFile").onchange=async e=>{
 };
 function drawComposition(){
  syncCompositionUI();syncTimelineControls();
- const timing=syncIlluminationTiming(),canvas=$("compositionPreview"),ctx=canvas.getContext("2d");
+ const timing=syncRotationTiming(),canvas=$("compositionPreview"),ctx=canvas.getContext("2d");
  ctx.clearRect(0,0,600,600);
  $("exportComposition").disabled=true;
  $("compositionDurationReadout").textContent=timing?timing.exposure.toFixed(2)+" s":"—";
  $("compositionRPM").textContent=timing?timing.mainRPM.toFixed(2)+" RPM":"—";
- $("compositionTiming").textContent=timing?"Shared closure R"+timing.shared+"\n"+timing.arms.map((w,i)=>(i===0?"Primary":"Secondary")+": "+w.duration.toFixed(2)+" s illuminated ("+w.start.toFixed(2)+"–"+w.end.toFixed(2)+" s)").join("\n"):"";
+ $("compositionTiming").textContent=timing?"Main Arm travel: "+timing.shared+" revolutions\n"+timing.arms.map((w,i)=>(i===0?"Primary":"Secondary")+": "+w.duration.toFixed(2)+" s illuminated").join("\n"):"";
  $("compositionPreviewStatus").textContent="";
  try{
-  if(!timing)throw Error($("illuminationIssue").textContent||"Check the composition duration and illumination starts.");
+  if(!timing)throw Error($("rotationIssue").textContent||"Check the composition duration and pattern rotation.");
   const active=exportV2();
   const patterns=arm1EditingBackup?[arm1EditingBackup.pattern,active]:[active,...(arm2Pattern?[arm2Pattern]:[])];
   const targets=arm1EditingBackup?[arm1EditingBackup.target,targetArm]:[targetArm,arm2Target];
@@ -1374,7 +1382,7 @@ function drawComposition(){
 }
 $("arm2Radius").addEventListener("input",()=>{refreshRadiusUI();drawComposition();});
 function captureEditor(){
- return {pattern:exportV2(),compositionDuration:$("compositionDuration").value,target:copy(targetArm),starts:readIlluminationStarts(),hiddenIndices:leds.filter(l=>hiddenPreviewLEDs.has(l)).map(l=>l.index)};
+ return {pattern:exportV2(),compositionDuration:$("compositionDuration").value,target:copy(targetArm),starts:readPatternRotations(),hiddenIndices:leds.filter(l=>hiddenPreviewLEDs.has(l)).map(l=>l.index)};
 }
 function restoreEditor(snapshot,radius){
  setTarget(snapshot.target||inferredTarget(snapshot.pattern.referenceLedArm),true);
@@ -1400,14 +1408,14 @@ $("editArm2").onclick=()=>{
    referenceLedArm:referenceOf(arm2Target),motion:{mode:"symmetry",symmetry:5,revolutions:3,direction:"cw",offsetAngleDeg:0},leds:[{index:1,color:"#ff0000",brightness:40}],events:[]};
   const second={pattern:pattern2,target:copy(arm2Target),hiddenIndices:arm2HiddenIndices};
   arm1EditingBackup=snapshot;
-  if(!arm2Pattern){$("compositionDuration").value=String(snapshot.pattern.exposureSeconds);writeIlluminationStarts([0,0]);$("illuminationOptions").open=false;}
+  if(!arm2Pattern){$("compositionDuration").value=String(snapshot.pattern.exposureSeconds);writePatternRotations([0,0]);$("rotationOptions").open=false;}
   restoreEditor(second,radius2);selectPreviewMode("pattern");
   setArm2Editing(true);
   message("Editing secondary pattern. Apply to keep changes.");
  }catch(e){
   if(arm1EditingBackup){
    const original=arm1EditingBackup;arm1EditingBackup=null;
-   $("compositionDuration").value=original.compositionDuration;writeIlluminationStarts(original.starts);try{restoreEditor(original);}catch(_){}
+   $("compositionDuration").value=original.compositionDuration;writePatternRotations(original.starts);try{restoreEditor(original);}catch(_){}
   }
   syncCompositionUI();draw();message("Cannot edit secondary pattern: "+e.message,true);$("arm2Status").textContent="Cannot edit secondary pattern: "+e.message;
  }
@@ -1431,7 +1439,7 @@ $("cancelArm2").onclick=()=>{
  if(!arm1EditingBackup)return;
  const original=arm1EditingBackup;
  if(brushStroke)finishBrushStroke(true);
- arm1EditingBackup=null;$("compositionDuration").value=original.compositionDuration;writeIlluminationStarts(original.starts);
+ arm1EditingBackup=null;$("compositionDuration").value=original.compositionDuration;writePatternRotations(original.starts);
  restoreEditor(original);setArm2Editing(false);draw();
  message("Secondary editing canceled; original composition restored.");
 };
@@ -1447,14 +1455,14 @@ $("arm2Profile").onchange=()=>{
  }catch(e){syncProfileUI();message(e.message,true);}
 };
 $("chooseArm2").onclick=()=>$("arm2File").click();
-$("clearArm2").onclick=()=>{if(arm1EditingBackup)return;arm2Pattern=null;arm2HiddenIndices=[];writeIlluminationStarts([0,0]);$("illuminationOptions").open=false;draw();};
+$("clearArm2").onclick=()=>{if(arm1EditingBackup)return;arm2Pattern=null;arm2HiddenIndices=[];writePatternRotations([0,0]);$("rotationOptions").open=false;draw();};
 $("arm2File").onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
  try{
   if(file.size>262144)throw Error("File exceeds 256 KiB");
   const p=JSON.parse(await file.text());
   const converted=convertV2(p);
-  if(!arm2Pattern){$("compositionDuration").value=$("exposure").value;writeIlluminationStarts([0,0]);}
+  if(!arm2Pattern){$("compositionDuration").value=$("exposure").value;writePatternRotations([0,0]);}
   arm2Pattern={...p,exposureSeconds:converted.exposureSeconds};arm2HiddenIndices=[];$("arm2Radius").value=p.designRadiusMm;draw();message(hardwareIssue(p.leds,arm2Target)||"Arm 2 pattern loaded.",!!hardwareIssue(p.leds,arm2Target));
  }catch(err){message("Cannot assign Arm 2: "+err.message,true);$("arm2Status").textContent="Cannot load secondary pattern: "+err.message;}
  finally{e.target.value="";}
@@ -1475,10 +1483,14 @@ $("compositionFile").onchange=async e=>{
    convertV2({...arm.pattern,exposureSeconds:arm.pattern?.exposureSeconds===undefined?c.exposureSeconds:arm.pattern.exposureSeconds});
    if(arm.targetLedArm!==undefined&&!validTarget(arm.targetLedArm))throw Error("Invalid composition target geometry");
   }
-  const starts=c.arms.map(arm=>arm.illuminationStartSeconds===undefined?0:arm.illuminationStartSeconds);
-  const plan=compositionTimingPlan(c.arms.map(arm=>arm.pattern.motion.revolutions),c.exposureSeconds,starts);
-  const maxRevolutions=plan.shared;
-  if(c.mainArmRevolutions!==undefined&&c.mainArmRevolutions!==maxRevolutions)throw Error("Composition revolutions do not match the longest Pattern");
+  const revolutions=c.arms.map(arm=>arm.pattern.motion.revolutions);
+  const angleFormat=c.arms.some(arm=>arm.patternRotationDegrees!==undefined);
+  const rotations=angleFormat?c.arms.map(arm=>arm.patternRotationDegrees===undefined?0:arm.patternRotationDegrees):
+   legacyPatternRotations(revolutions,c.exposureSeconds,c.arms.map(arm=>arm.illuminationStartSeconds===undefined?0:arm.illuminationStartSeconds));
+  const plan=compositionTimingPlan(revolutions,c.exposureSeconds,rotations);
+  if(!second&&rotations[0]!==0&&rotations[0]!==360)throw Error("Pattern rotation applies to two-arm compositions.");
+  const expected=angleFormat?plan.shared:Math.max(...revolutions);
+  if(c.mainArmRevolutions!==undefined&&c.mainArmRevolutions!==expected)throw Error("Composition revolutions do not match pattern travel.");
   const converted=convertV2({...first.pattern,exposureSeconds:first.pattern.exposureSeconds===undefined?c.exposureSeconds:first.pattern.exposureSeconds});
   converted.mainRadiusMm=first.mainRadiusMm;
   validate(converted);
@@ -1490,8 +1502,8 @@ $("compositionFile").onchange=async e=>{
   preservedDirection=first.pattern.motion.direction;
   $("compositionName").value=c.name;
   arm2Pattern=second?{...copy(second.pattern),exposureSeconds:second.pattern.exposureSeconds===undefined?c.exposureSeconds:second.pattern.exposureSeconds}:null;arm2HiddenIndices=[];
-  $("compositionDuration").value=String(c.exposureSeconds);writeIlluminationStarts(starts);
-  $("illuminationOptions").open=starts.some(n=>n!==0);
+  $("compositionDuration").value=String(c.exposureSeconds);writePatternRotations(rotations);
+  $("rotationOptions").open=rotations.some(n=>n!==0);
   if(second)$("arm2Radius").value=second.mainRadiusMm;
   refreshEffectUI();draw();message("Composition loaded: "+c.name);
  }catch(err){message("Cannot open Composition: "+err.message,true);}
@@ -1507,8 +1519,8 @@ $("exportComposition").onclick=()=>{
   if(!name||name.length>48)throw Error("Enter a Composition name");
   if(arm1EditingBackup)throw Error("Apply or cancel secondary edits first.");
   const timing=currentTimingPlan();
-  const composition={schemaVersion:2,type:"composition",name,mainArmRevolutions:timing.shared,exposureSeconds:exposure,
-   arms:[{armId:"arm1",mainRadiusMm:radius,illuminationStartSeconds:timing.arms[0].start,targetLedArm:targetSnapshot(targetArm),pattern:p1},...(arm2Pattern?[{armId:"arm2",mainRadiusMm:radius2,illuminationStartSeconds:timing.arms[1].start,targetLedArm:targetSnapshot(arm2Target),pattern:copy(arm2Pattern)}]:[])]};
+  const composition={schemaVersion:2,type:"composition",name,mainArmRevolutions:timing.shared,exposureSeconds:exposure,illuminationEndSeconds:timing.illuminationEnd,
+   arms:[{armId:"arm1",mainRadiusMm:radius,patternRotationDegrees:timing.arms[0].degrees,illuminationStartSeconds:timing.arms[0].start,targetLedArm:targetSnapshot(targetArm),pattern:p1},...(arm2Pattern?[{armId:"arm2",mainRadiusMm:radius2,patternRotationDegrees:timing.arms[1].degrees,illuminationStartSeconds:timing.arms[1].start,targetLedArm:targetSnapshot(arm2Target),pattern:copy(arm2Pattern)}]:[])]};
   const blob=new Blob([JSON.stringify(composition,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download=(name.replace(/[^a-zA-Z0-9_-]+/g,"-").slice(0,48)||"composition")+"-cmp-v2.json";
@@ -1516,7 +1528,7 @@ $("exportComposition").onclick=()=>{
   message("Composition v2 export requested.");
  }catch(err){message("Cannot export Composition: "+err.message,true);}
 };
-const DESIGNER_VERSION="0.7.8";
+const DESIGNER_VERSION="0.7.9";
 $("checkUpdates").onclick=async()=>{
  const status=$("updateStatus"),button=$("checkUpdates");
  button.disabled=true;status.textContent="Checking for updates…";

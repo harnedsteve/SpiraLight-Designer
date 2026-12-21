@@ -163,3 +163,26 @@ common-exposure editing and export behavior described in v0.7.7 above.
 No Phone UI or firmware changes. Host tests verify independent duration
 editing, imports, exports, speed calculations, apply/cancel and delayed
 illumination.
+
+## v0.7.9 — Pattern rotation in degrees
+
+Set either pattern's whole-pattern rotation (0–360 degrees, 360 equivalent
+to zero). Both default to zero; these are separate from the LED arm starting
+angle. The preview rotates all paths and effects rigidly, using the same
+angular phase as the production motion plan. The composition's selected
+Pattern Duration and maximum pattern closure count still determine Main Arm
+speed. A rotation can extend the illuminated run, without increasing RPM or
+changing either pattern's illumination duration. The readout shows the
+time of the last LED-off event relative to the nominal start and the amount
+beyond Pattern Duration, if any. Main Arm travel is rounded up to whole
+revolutions for the existing return-to-home motion; any remaining travel is
+dark. The camera is not controlled or represented.
+
+Composition v2 stores per-arm patternRotationDegrees, derived
+illuminationStartSeconds, the requested exposureSeconds, derived
+illuminationEndSeconds and mainArmRevolutions (whole-turn travel). Pattern
+files are unchanged. Old seconds-based compositions convert to equivalent
+angles modulo 360; whole dark turns in old delays may disappear. A new
+composition requiring extra travel is not executable by old firmware
+or editable by earlier Designers that reject the extended revolution count.
+The Phone UI v0.1.68 supports matching angle-based controls.
