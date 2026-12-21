@@ -24,10 +24,13 @@ class Element {
  dispatchEvent(event){this["on"+event.type]?.({target:this});}
  scrollIntoView(){}
  addEventListener(name,fn){this["on"+name]=fn;}
- setAttribute(){}
+ setAttribute(name,value){(this.attrs??={})[name]=String(value);}
  remove(){}
  click(){if(this.tagName==="a")downloads.push(this);else if(this.onclick)this.onclick();}
- getContext(){return new Proxy({}, {get:(t,p)=>t[p]??(()=>{}),set:(t,p,v)=>(t[p]=v,true)});}
+ getContext(){
+  if(!this.context)this.context=new Proxy({strokes:[],clearRect(){this.strokes=[];},beginPath(){this.first=null;},moveTo(x,y){this.first=[x,y];},stroke(){this.strokes.push({start:this.first,color:this.strokeStyle,alpha:this.globalAlpha});},drawImage(source){this.lastImage=source;}}, {get:(t,p)=>t[p]??(()=>{}),set:(t,p,v)=>(t[p]=v,true)});
+  return this.context;
+ }
 }
 function start(){
  const elements=new Map(),stepButtons=[];
@@ -185,6 +188,107 @@ const pattern=(name,count,index,offset)=>({schemaVersion:2,type:"pattern",name,d
  app.el("clearEffects").click();assert.equal(app.evaluate("preservedEvents.length"),1);assert.equal(app.evaluate("preservedEvents[0].kind"),"exposure-color-timeline");
  app.el("pinPreview").click();assert.equal(app.el("pinnedPreview").hidden,false);
  app.el("unpinPreview").click();assert.equal(app.el("pinnedPreview").hidden,true);
+ // Dual-arm workflow: create secondary directly from the editor, without a file.
+ let dual=start();
+ const dualImport=async(id,value)=>dual.el(id).onchange({target:{files:[{size:100,text:async()=>JSON.stringify(value)}],value:"file"}});
+ dual.enter({s:5,r:3,exposure:30,name:"Primary S5 R3"});
+ dual.el("r").oninput();const primaryDraft=json(dual.evaluate("exportV2()"));
+ assert.equal(dual.el("primaryIlluminationStart").value,"0");
+ assert.equal(dual.el("secondaryIlluminationStart").value,"0");
+ assert.equal(dual.el("illuminationOptions").hidden,true);
+ dual.el("editArm2").click();assert.equal(dual.el("editorArmStatus").textContent,"Editing secondary LED arm");
+ assert.equal(dual.el("profile").value,saved().assignments[1]);
+ assert.equal(dual.el("exposureLabel").textContent,"Common exposure (seconds)");
+ assert.equal(dual.el("exportComposition").disabled,true);
+ dual.el("cancelArm2").click();assert.equal(dual.evaluate("arm2Pattern"),null);
+ assert.deepEqual(json(dual.evaluate("exportV2()")),primaryDraft);
+ dual.el("editArm2").click();dual.enter({s:3,r:1,name:"Secondary S3 R1"});
+ dual.el("r").oninput();
+ const baseSeconds=json(dual.evaluate("currentTimingPlan()"));
+ assert.equal(baseSeconds.shared,3);assert.equal(baseSeconds.mainRPM,6);
+ assert.deepEqual(baseSeconds.arms.map(w=>[w.start,w.end]),[[0,30],[0,10]]);
+ assert.equal(dual.el("mainPeriod").textContent,"6.00 RPM");
+ assert.equal(dual.el("ledPeriod").textContent,"18.00 RPM");
+ assert.equal(dual.el("primaryIlluminationStart").disabled,true);
+ assert.equal(dual.el("secondaryIlluminationStart").max,"20");
+ const noDelay=json(dual.evaluate("editorPath(leds[0])(0)"));
+ assert(Math.abs(noDelay[0]-300)<1e-9&&noDelay[1]>300,"secondary starts outward at opposite pivot");
+ dual.el("secondaryIlluminationStart").value=2.5;dual.el("secondaryIlluminationStart").oninput();
+ const delay=json(dual.evaluate("currentTimingPlan()"));assert.deepEqual(delay.arms.map(w=>[w.start,w.end]),[[0,30],[2.5,12.5]]);
+ assert(Math.abs(delay.arms[1].rotation-Math.PI/2)<1e-10);
+ // For every phase, delay is a rigid rotation of the entire LED path.
+ dual.evaluate(`(()=>{
+  const m={symmetry:3,revolutions:1,mode:"symmetry",offsetAngleDeg:30,direction:"cw"};
+  const a=pathForArm(m,1,0,342,230,.4),b=pathForArm(m,1,Math.PI/2,342,230,.4);
+  for(const t of [0,.03,.17,.23,.67,1]){
+   const [x,y]=a(t),[u,v]=b(t);
+   if(Math.abs(u-(300-(y-300)))>1e-8||Math.abs(v-(300+(x-300)))>1e-8)throw Error("Non-rigid rotation");
+  }
+ })()`);
+
+ const delayed=json(dual.evaluate("editorPath(leds[0])(0)"));
+ assert(Math.abs(delayed[0]-(300-(noDelay[1]-300)))<1e-9&&Math.abs(delayed[1]-300)<1e-9,"secondary rotated 90 degrees clockwise");
+ // The actual combined canvas uses this same full-arm phase, not just the pivot phase.
+ const strokes=dual.el("compositionPreview").context.strokes;
+ assert(strokes.length>=2);
+ assert(Math.abs(strokes[0].start[0]-300)<1e-8&&strokes[0].start[1]<300);
+ assert(strokes.at(-1).start[0]<300&&Math.abs(strokes.at(-1).start[1]-300)<1e-8);
+ // Pin the combined image while returning to the active-arm canvas for path edits.
+ dual.el("showCompositionPreview").click();
+ assert.equal(dual.el("preview").hidden,true);assert.equal(dual.el("combinedPreviewPanel").hidden,false);
+ dual.el("pinPreview").click();dual.el("showPatternPreview").click();
+ assert.equal(dual.el("preview").hidden,false);
+ assert.equal(dual.el("pinnedCanvas").context.lastImage,dual.el("compositionPreview"));
+ dual.el("unpinPreview").click();
+ // Apply stores independent patterns and starts; invalid timing cannot be exported.
+ dual.el("applyArm2").click();assert.equal(dual.el("editorArmStatus").textContent,"Editing primary LED arm");
+ assert.deepEqual(json(dual.evaluate("exportV2()")),primaryDraft);
+ assert.equal(dual.evaluate("arm2Pattern.motion.revolutions"),1);
+ dual.el("exportComposition").click();
+ const timedComp=JSON.parse(downloads.at(-1).href);
+ assert.equal(timedComp.mainArmRevolutions,3);assert.equal(timedComp.exposureSeconds,30);
+ assert.deepEqual(timedComp.arms.map(a=>a.illuminationStartSeconds),[0,2.5]);
+ assert(timedComp.arms.every(a=>a.pattern.illuminationStartSeconds===undefined));
+ assert.deepEqual(timedComp.arms[0].pattern.events,primaryDraft.events);
+ const secondaryBefore=json(dual.evaluate("arm2Pattern"));
+ dual.el("secondaryIlluminationStart").value=20.01;dual.el("secondaryIlluminationStart").oninput();
+ assert.equal(dual.el("exportComposition").disabled,true);
+ assert(dual.el("illuminationIssue").textContent.includes("between 0 and 20"));
+ assert.equal(dual.el("exportV2").disabled,false,"timing is composition metadata only");
+ dual.el("secondaryIlluminationStart").value=2.5;dual.el("secondaryIlluminationStart").oninput();
+ dual.el("editArm2").click();dual.el("exposure").value=45;dual.el("exposure").oninput();
+ dual.el("secondaryIlluminationStart").value=4;dual.el("secondaryIlluminationStart").oninput();
+ dual.el("cancelArm2").click();assert.equal(dual.el("exposure").value,"30");
+ assert.equal(dual.el("secondaryIlluminationStart").value,"2.5");assert.deepEqual(json(dual.evaluate("arm2Pattern")),secondaryBefore);
+ dual.el("editArm2").click();dual.el("exposure").value=45;dual.el("exposure").oninput();
+ dual.el("applyArm2").click();assert.equal(dual.el("exposure").value,"45");
+ dual.el("exportComposition").click();const sharedComp=JSON.parse(downloads.at(-1).href);
+ assert.equal(sharedComp.exposureSeconds,45);assert(sharedComp.arms.every(a=>a.pattern.exposureSeconds===45));
+ // Reload timed composition; old schema-v2 compositions lacking start fields default to zero.
+ await dualImport("compositionFile",timedComp);
+ assert.equal(dual.el("exposure").value,"30");assert.equal(dual.el("secondaryIlluminationStart").value,"2.5");
+ assert.equal(dual.el("illuminationOptions").open,true);
+ dual.el("exportComposition").click();assert.deepEqual(JSON.parse(downloads.at(-1).href),timedComp);
+ const oldComp=json(timedComp);oldComp.arms.forEach(a=>delete a.illuminationStartSeconds);
+ await dualImport("compositionFile",oldComp);
+ assert.deepEqual(json(dual.evaluate("readIlluminationStarts()")),[0,0]);
+ const invalidComp=json(timedComp);invalidComp.arms[0].illuminationStartSeconds=1;
+ await dualImport("compositionFile",invalidComp);
+ assert(dual.el("status").textContent.includes("Cannot open Composition"));
+ assert.deepEqual(json(dual.evaluate("readIlluminationStarts()")),[0,0]);
+ // The primary can be delayed instead if it has fewer revolutions. No LCM.
+ const shorter=json(dual.evaluate("compositionTimingPlan([2,3],30,[5,0])"));
+ assert.equal(shorter.shared,3);assert.equal(shorter.arms[0].duration,20);
+ assert.deepEqual(shorter.arms.map(w=>[w.start,w.end]),[[5,25],[0,30]]);
+ assert.throws(()=>dual.evaluate("compositionTimingPlan([2,3],30,[11,0])"),/Primary illumination/);
+ // Loading a secondary file with a different standalone exposure leaves the shared exposure alone.
+ const other={...pattern("Replacement",12,1,35),exposureSeconds:15};
+ await dualImport("arm2File",other);assert.equal(dual.el("exposure").value,"30");
+ dual.el("editArm2").click();assert.equal(dual.el("exposure").value,"30");
+ dual.el("cancelArm2").click();dual.el("clearArm2").click();
+ assert.equal(dual.el("illuminationOptions").hidden,true);
+ assert.equal(dual.el("previewModes").hidden,true);
+ assert.deepEqual(json(dual.evaluate("readIlluminationStarts()")),[0,0]);
  // Legacy profile brightness defaults to firmware's 20%; no assignment overwritten.
  await importFile("profileFile",{...firmwareProfile,id:"98765432",name:"Legacy",masterBrightness:undefined});
  assert.equal(saved().profiles.find(p=>p.name==="Legacy").masterBrightness,20);

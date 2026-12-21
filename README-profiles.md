@@ -93,3 +93,44 @@ Host regression tests additionally exercise effects import and validation,
 representative effect evaluation, editing, path tapping, brush undo, timeline
 creation, pin/unpin and composition apply/cancel with independent effects.
 Full physical render and browser interaction should be checked on the test page.
+
+## v0.7.7 — Dual-arm design workflow
+
+Create, import, clear or edit the secondary pattern from the arm editor
+controls near the top of the page. While editing the secondary pattern,
+Apply commits that draft and returns to primary; Cancel restores the primary
+draft, common exposure and illumination starts. Each arm keeps its own geometry,
+LED configuration and effects. Preview visibility selections are retained when
+switching editors. The same editor controls and common exposure are used for
+either arm. Loading a standalone pattern into an existing composition does
+not replace its common exposure.
+
+Choose Active arm or Combined composition above the preview. The combined
+preview uses one common scale and includes both arms' full paths and independent
+effects. Both the secondary pivot and the LED arm's outward start orientation
+are opposite the primary. A pinned combined preview stays combined when the
+active-arm preview is selected for painting or tapping effects.
+
+Optional illumination starts default to zero seconds. The timing follows the
+firmware's maximum of the two closure revolution counts (not LCM); each
+illumination duration is common exposure times local R divided by shared R.
+A shorter pattern can start later only if it can complete within the exposure.
+The longest pattern must start at zero. A delay rotates both the pivot and LED
+path by the Main Arm's angular travel before that arm begins illuminating;
+the original position effects are evaluated using that arm's pattern-local
+progress. Changing a delay does not change the path shape or effect definitions.
+If an edited exposure or closure value no longer accommodates a selected delay,
+the entered value is retained and composition export requires it to be corrected.
+
+Composition v2 files now include optional per-arm `illuminationStartSeconds`;
+older composition files without the field open with zero starts. The outer
+common exposure is also written to both embedded patterns. Individual pattern
+exports do not carry a composition delay. The Phone UI already has per-arm
+illumination-start fields but does not yet import the complete composition
+automatically: load the individual patterns and enter nonzero starts manually.
+No controller firmware or Phone UI changed in this Designer release.
+
+Host tests exercise both arms, the shared timing and rotation, opposite pivot
+and LED orientation, optional starts, file round-trip and legacy import,
+secondary creation and transactional Apply/Cancel, pinning the combined view,
+and validation of illumination windows.
