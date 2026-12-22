@@ -131,7 +131,7 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 [data-theme="dark"] .led-color-well:focus-within{outline-color:#8bb5e4}
 </style></head>
 <body><h1>SpiraLight — Offline Pattern Designer</h1>
-<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row" id="designerHeaderControls"><small id="version">Designer v0.7.10</small><label class="theme-toggle"><input type="checkbox" id="darkModeToggle">Dark mode</label><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
+<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row" id="designerHeaderControls"><small id="version">Designer v0.7.11</small><label class="theme-toggle"><input type="checkbox" id="darkModeToggle">Dark mode</label><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
 <div class="card" id="armEditorControls"><h2 id="editorArmStatus">Editing primary LED arm</h2>
 <div class="profile-actions"><button type="button" id="editArm2">Create secondary pattern</button><button type="button" id="chooseArm2">Load secondary pattern</button><button type="button" id="clearArm2" hidden>Clear secondary pattern</button><button type="button" class="primary" id="applyArm2" hidden>Apply &amp; return to primary</button><button type="button" id="cancelArm2" hidden>Cancel secondary edits</button></div>
 <small id="arm2Status" role="status" aria-live="polite">No secondary pattern loaded</small><input id="arm2File" type="file" accept=".json,application/json" hidden>
@@ -1587,7 +1587,7 @@ $("exportComposition").onclick=()=>{
   message("Composition v2 export requested.");
  }catch(err){message("Cannot export Composition: "+err.message,true);}
 };
-const DESIGNER_VERSION="0.7.10";
+const DESIGNER_VERSION="0.7.11";
 $("checkUpdates").onclick=async()=>{
  const status=$("updateStatus"),button=$("checkUpdates");
  button.disabled=true;status.textContent="Checking for updates…";

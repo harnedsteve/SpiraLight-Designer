@@ -202,3 +202,9 @@ color or brightness, or change layout, timing or effects. The test page and
 Designer on the same origin share the preference. Theme initialization and
 persistence are covered by tests/dark-mode.cjs. Controller UI preferences
 are independent because the Phone UI is served from the controller's origin.
+
+## v0.7.11 — Publication consolidation
+
+The v0.7.10 profile-enabled Designer is now the single published build at the repository root. Its firmware-compatible pattern, effect, composition and profile behavior is unchanged. The old preview, hardware-test, effects-hardware-test and arm-profiles-test pages contain redirects only. The old profile-test worker retires its own cache/registration on activation. Open the root page online once before using it offline; install it in place of an older installed profile-test web app. The root cache version is incremented so old stable cached Designer assets are refreshed. No browser profile/theme storage is cleared by this release.
+
+Run `node tests/publication.cjs` to check the canonical build, retired URLs and cache retirement.
