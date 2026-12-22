@@ -1,12 +1,59 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#245fba"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="SpiraLight"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>SpiraLight Offline Pattern Designer</title>
+<script id="themeController">
+(function(){
+    const key="spiralight-ui-theme-v1";
+    const root=document.documentElement;
+    const meta=document.querySelector('meta[name="theme-color"]');
+    const lightColor=meta.getAttribute("content");
+    let preference=null;
+    try {
+        const saved=localStorage.getItem(key);
+        if(saved==="light"||saved==="dark")preference=saved;
+    } catch(_) {}
+    const system=typeof matchMedia==="function"?matchMedia("(prefers-color-scheme: dark)"):null;
+    function apply(){
+        const dark=preference?preference==="dark":!!(system&&system.matches);
+        root.setAttribute("data-theme",dark?"dark":"light");
+        meta.setAttribute("content",dark?"#101114":lightColor);
+        const toggle=document.getElementById("darkModeToggle");
+        if(toggle)toggle.checked=dark;
+    }
+    apply(); // Set the theme before the first page paint.
+    document.addEventListener("DOMContentLoaded",function(){
+        const toggle=document.getElementById("darkModeToggle");
+        apply();
+        toggle.addEventListener("change",function(){
+            preference=toggle.checked?"dark":"light";
+            try { localStorage.setItem(key,preference); } catch(_) {}
+            apply();
+        });
+    });
+    if(system){
+        if(system.addEventListener)system.addEventListener("change",apply);
+        else if(system.addListener)system.addListener(apply);
+    }
+})();
+</script>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:light}
 body{margin:0 auto;max-width:850px;padding:14px;background:#f1f2f4;color:#222}
 h1{font-size:1.55rem;margin:8px 0}h2{font-size:1.12rem;margin:0 0 12px}
 small{color:#555}.card{background:white;padding:16px;border-radius:12px;margin:12px 0;box-shadow:0 1px 5px #0001}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}
+.effect-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin:12px 0}
+.effect-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.effect-field select{width:100%;min-width:0}
+.effect-controls #newEffect{min-height:46px}
+.effect-slider input{flex:1;min-width:0}
+.effect-slider button{min-width:44px;min-height:44px;margin:0}
+.preview-filters{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0}
+.preview-filters label{display:inline-flex;align-items:center;min-height:44px}
+@media(min-width:650px){.effect-controls{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto}}
+#pathEffectsCard .row{flex-wrap:wrap}
+#pathEffectsCard label[for="effectFade"]{display:block;margin-top:12px}
+@media(max-width:400px){.effect-controls{grid-template-columns:minmax(0,1fr) auto}}
 label{font-weight:600}input,select,button{font:inherit;max-width:100%;box-sizing:border-box}
 input[type=number]{width:120px}input[type=text]{width:100%}
 input,select{padding:8px;border:1px solid #aaa;border-radius:6px}
@@ -23,22 +70,113 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 @media(max-width:520px){.parameter-row{display:block}.parameter-row>.stepper{justify-content:flex-start;margin-top:8px}.led .row{flex-wrap:wrap}}
 #status{min-height:1.5em;font-weight:600}#status.error{color:#a20d0d}
 @media(min-width:750px){.layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}.layout>.card{margin:0}}
+#pinnedPreview{position:fixed;top:env(safe-area-inset-top,0px);right:0;left:0;z-index:5;box-sizing:border-box;background:#15171c;color:#f1f2f4;padding:6px;border-bottom:1px solid #343943;box-shadow:0 2px 8px #0005}
+#pinnedPreview canvas{width:min(64vw,330px,36vh);height:auto;border:0}
+.pin-actions{display:flex;justify-content:center;gap:6px}
+.pin-actions button{min-height:44px;padding:5px 12px;margin:0;background:#29303b;color:#f1f2f4;border-color:#515b6d}
+@media(min-width:1450px){#pinnedPreview{inset:12px 12px auto auto;width:240px;border:1px solid #343943;border-radius:10px}#pinnedPreview canvas{width:100%}}
+#preview.brush-active{touch-action:none;cursor:crosshair}
+#brushControls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0}
+#brushControls[hidden]{display:none}
+#brushControls input[type=color]{width:56px;height:44px}
+#brushControls input[type=number]{width:70px}
+.effect-slider input[type=range]{height:44px;accent-color:#245fba;touch-action:pan-y}
+.effect-slider input[type=range]::-webkit-slider-thumb{width:30px;height:30px}
 .led-color-well{display:inline-block;position:relative;width:72px;height:46px;box-sizing:border-box;border:1px solid #777;border-radius:6px;flex:none}
 .led-color-well input[type=color]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
 .led-color-well:focus-within{outline:2px solid #245fba;outline-offset:3px}
+.profile-actions{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+#profileManager{border-top:1px solid #ddd;padding-top:12px;margin-top:12px}
+#profileManager summary{font-weight:600;cursor:pointer}
+#profileManager select,#profile,#arm2Profile{min-width:0;max-width:62%;flex-shrink:1}
+#profileStatus{margin:8px 0;overflow-wrap:anywhere}
+#profileStatus.error{color:#a20d0d}
+.radius-actions{flex-wrap:wrap;gap:4px;margin-top:0}.radius-actions small{flex:1;min-width:120px}.radius-actions button{flex-shrink:0}
+#armEditorStatus{margin-bottom:4px}
+#armEditorControls .profile-actions{margin:8px 0}
+#armEditorControls small,#compositionPreviewStatus{display:block;overflow-wrap:anywhere}
+#previewModes{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+#previewModes button[aria-pressed="true"]{background:#245fba;color:white;border-color:#245fba}
+#rotationOptions{margin:12px 0}
+#rotationOptions summary{cursor:pointer;font-weight:600}
+#rotationOptions .row{flex-wrap:wrap}
+
+#rotationOptions small{display:block}
+#compositionTiming{display:block;white-space:pre-line}
+#pinnedTitle{margin:0 0 4px;text-align:center;font-size:.85rem;color:#f1f2f4}
+[hidden]{display:none!important}
+
+/* Appearance only: leave the existing layout and preview colors intact. */
+.theme-toggle{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:14px;cursor:pointer;white-space:nowrap}
+.theme-toggle input[type="checkbox"]{width:18px;height:18px;margin:0;padding:0;flex:none;accent-color:#245fba}
+:root[data-theme="dark"]{color-scheme:dark;background:#101114;color:#d0d2d7}
+[data-theme="dark"] body{background:#101114;color:#d0d2d7}
+[data-theme="dark"] .card{background:#191a1e;box-shadow:0 1px 5px #0005}
+[data-theme="dark"] input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),[data-theme="dark"] select,[data-theme="dark"] textarea{background:#232429;color:#d0d2d7;border:1px solid #454850}
+[data-theme="dark"] input::placeholder,[data-theme="dark"] textarea::placeholder{color:#a0a3ad}
+[data-theme="dark"] input[type="range"],[data-theme="dark"] input[type="checkbox"],[data-theme="dark"] input[type="radio"]{accent-color:#648bb5}
+[data-theme="dark"] button{background:#292b31;color:#d0d2d7;border-color:#454850}
+[data-theme="dark"] button:disabled,[data-theme="dark"] input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):disabled,[data-theme="dark"] select:disabled,[data-theme="dark"] textarea:disabled{background:#24252a;color:#858892;border-color:#34363e}
+[data-theme="dark"] a{color:#8bb5e4}
+[data-theme="dark"] a:visited{color:#b0a5d5}
+[data-theme="dark"] input[type="file"]::file-selector-button{background:#292b31;color:#d0d2d7;border:1px solid #454850;border-radius:4px}
+[data-theme="dark"] :focus-visible{outline:2px solid #8bb5e4;outline-offset:2px}
+
+#designerHeaderControls{flex-wrap:wrap}
+[data-theme="dark"] small{color:#aeb1ba}
+[data-theme="dark"] .led,[data-theme="dark"] #profileManager{border-color:#3a3c43}
+[data-theme="dark"] button.primary,[data-theme="dark"] #previewModes button[aria-pressed="true"]{background:#254c75;color:#e0e3e9;border-color:#42658a}
+[data-theme="dark"] button.primary:disabled,[data-theme="dark"] #previewModes button:disabled{background:#24252a;color:#858892;border-color:#34363e}
+[data-theme="dark"] #status.error,[data-theme="dark"] #profileStatus.error{color:#efa4a4}
+[data-theme="dark"] .led-color-well:focus-within{outline-color:#8bb5e4}
 </style></head>
 <body><h1>SpiraLight — Offline Pattern Designer</h1>
-<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row"><small id="version">Designer v0.7.2</small><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
-<div class="card"><h2>LED arm hardware</h2><div class="row"><label for="profile">Target arm</label><select id="profile"><option value="esp32">ESP32-S3 · 20 LEDs</option><option value="pixelblaze">Pixelblaze · 18 LEDs</option><option value="custom">Custom geometry</option></select></div><div id="customProfile" hidden><div class="row"><label for="customCount">LED count</label><input id="customCount" type="number" min="1" max="256" step="1"></div><div class="row"><label for="customOffset">First LED offset (mm)</label><input id="customOffset" type="number" min="0" max="2000" step="0.1"></div><div class="row"><label for="customSpacing">LED spacing (mm)</label><input id="customSpacing" type="number" min="1" max="1000" step="any"></div><div class="row"><label for="customActive">Maximum active LEDs</label><input id="customActive" type="number" min="1" max="256" step="1"></div><button id="applyProfile" type="button">Apply custom profile</button></div><p id="geometryStatus" role="status" aria-live="polite"></p><div class="row"><label for="conversionMethod">Optional conversion</label><select id="conversionMethod"><option value="indices">Preserve LED indices</option><option value="positions">Match physical positions</option></select></div><button id="convertGeometry" type="button">Convert to Target Arm</button><small>Loading and previewing a compatible pattern does not change its reference geometry.</small></div><div class="card"><div class="row"><label for="mode">Mode</label><select id="mode"><option value="symmetry">Symmetry Mode</option><option value="constant">Constant Ratio</option></select></div>
+<small>Runs locally in this browser. No controller or Internet connection is required after the page is saved.</small><div class="row" id="designerHeaderControls"><small id="version">Designer v0.7.11</small><label class="theme-toggle"><input type="checkbox" id="darkModeToggle">Dark mode</label><button type="button" id="checkUpdates">Check for Updates</button></div><small id="updateStatus" role="status" aria-live="polite"></small>
+<div class="card" id="armEditorControls"><h2 id="editorArmStatus">Editing primary LED arm</h2>
+<div class="profile-actions"><button type="button" id="editArm2">Create secondary pattern</button><button type="button" id="chooseArm2">Load secondary pattern</button><button type="button" id="clearArm2" hidden>Clear secondary pattern</button><button type="button" class="primary" id="applyArm2" hidden>Apply &amp; return to primary</button><button type="button" id="cancelArm2" hidden>Cancel secondary edits</button></div>
+<small id="arm2Status" role="status" aria-live="polite">No secondary pattern loaded</small><input id="arm2File" type="file" accept=".json,application/json" hidden>
+<a href="#compositionPanel">Composition settings &amp; files</a>
+</div>
+<div class="card"><h2>LED arm profiles</h2>
+<div class="row"><label id="editorProfileLabel" for="profile">Primary LED arm profile</label><select id="profile"></select></div>
+<p id="geometryStatus" role="status" aria-live="polite"></p>
+<details id="profileManager"><summary>Manage profiles</summary>
+<div class="row"><label for="manageProfile">Profile</label><select id="manageProfile"></select></div>
+<div class="row"><label for="profileName">Name</label><input id="profileName" type="text" maxlength="48"></div>
+<div class="row"><label for="profileCount">LED count</label><input id="profileCount" type="number" min="1" max="256" step="1" inputmode="numeric"></div>
+<div class="row"><label for="profileOffset">First LED offset (mm)</label><input id="profileOffset" type="number" min="0" max="2000" step="any" inputmode="decimal"></div>
+<div class="row"><label for="profileDensity">LED density (LEDs/m)</label><input id="profileDensity" type="number" min="1" max="1000" step="any" inputmode="decimal"></div>
+<div class="row"><span>LED spacing</span><span id="profileSpacing">—</span></div>
+<div class="row parameter-row"><label for="profileRadius">Default Main Arm Radius (mm)</label><div class="stepper"><button type="button" data-field="profileRadius" data-delta="-10" aria-label="Decrease Default Main Arm Radius by 10">−10</button><button type="button" data-field="profileRadius" data-delta="-1" aria-label="Decrease Default Main Arm Radius by 1">−1</button><input id="profileRadius" type="number" min="1" max="2000" step="any" inputmode="decimal"><button type="button" data-field="profileRadius" data-delta="1" aria-label="Increase Default Main Arm Radius by 1">+1</button><button type="button" data-field="profileRadius" data-delta="10" aria-label="Increase Default Main Arm Radius by 10">+10</button></div></div><small>Design radius only. SpiraLight uses its saved installed radius.</small>
+<div class="row"><label for="profileBrightness">Master Brightness Limit (%)</label><input id="profileBrightness" type="number" min="1" max="100" step="1" inputmode="numeric"></div>
+<small>The brightness limit is stored in the profile for hardware exchange. It does not change pattern brightness.</small>
+<div class="profile-actions"><button type="button" class="primary" id="saveProfile">Save profile</button><button type="button" id="duplicateProfile">Save as new</button><button type="button" id="deleteProfile">Delete</button></div>
+<div class="profile-actions"><button type="button" id="importProfiles">Import profiles</button><button type="button" id="exportProfile">Export selected</button><button type="button" id="exportProfiles">Export all</button></div>
+<input type="file" accept=".json,application/json" id="profileFile" hidden>
+<p id="profileStatus" role="status" aria-live="polite"></p>
+</details>
+<div class="row"><label for="conversionMethod">Optional conversion</label><select id="conversionMethod"><option value="indices">Preserve LED indices</option><option value="positions">Match physical positions</option></select></div><button id="convertGeometry" type="button">Convert to Target Arm</button><small>Loading and previewing a compatible pattern does not change its reference geometry.</small></div><div class="card"><div class="row"><label for="mode">Mode</label><select id="mode"><option value="symmetry">Symmetry Mode</option><option value="constant">Constant Ratio</option></select></div>
 <div class="row parameter-row"><label for="s">Symmetry / numerator (S)</label><div class="stepper"><button type="button" data-field="s" data-delta="-5" aria-label="Decrease Symmetry / numerator (S) by 5">−5</button><button type="button" data-field="s" data-delta="-1" aria-label="Decrease Symmetry / numerator (S) by 1">−1</button><input id="s" type="number" min="0" max="100" step="1" inputmode="numeric" value="5"><button type="button" data-field="s" data-delta="1" aria-label="Increase Symmetry / numerator (S) by 1">+1</button><button type="button" data-field="s" data-delta="5" aria-label="Increase Symmetry / numerator (S) by 5">+5</button></div></div>
 <div class="row parameter-row"><label for="r">Closure revolutions / denominator (R)</label><div class="stepper"><button type="button" data-field="r" data-delta="-5" aria-label="Decrease Closure revolutions / denominator (R) by 5">−5</button><button type="button" data-field="r" data-delta="-1" aria-label="Decrease Closure revolutions / denominator (R) by 1">−1</button><input id="r" type="number" min="1" max="100" step="1" inputmode="numeric" value="3"><button type="button" data-field="r" data-delta="1" aria-label="Increase Closure revolutions / denominator (R) by 1">+1</button><button type="button" data-field="r" data-delta="5" aria-label="Increase Closure revolutions / denominator (R) by 5">+5</button></div></div>
-<div class="row parameter-row"><label for="radius">Main Arm radius (mm)</label><div class="stepper"><button type="button" data-field="radius" data-delta="-10" aria-label="Decrease radius by 10">−10</button><button type="button" data-field="radius" data-delta="-1" aria-label="Decrease radius by 1">−1</button><input id="radius" type="number" min="1" max="2000" step="1" inputmode="numeric" value="380"><button type="button" data-field="radius" data-delta="1" aria-label="Increase radius by 1">+1</button><button type="button" data-field="radius" data-delta="10" aria-label="Increase radius by 10">+10</button></div></div>
-<div class="row parameter-row"><label for="exposure">Exposure (seconds)</label><div class="stepper"><button type="button" data-field="exposure" data-delta="-10" aria-label="Decrease exposure by 10 seconds">−10</button><button type="button" data-field="exposure" data-delta="-1" aria-label="Decrease exposure by 1 second">−1</button><input id="exposure" type="number" min="0.1" max="3600" step="0.1" inputmode="decimal" value="20"><button type="button" data-field="exposure" data-delta="1" aria-label="Increase exposure by 1 second">+1</button><button type="button" data-field="exposure" data-delta="10" aria-label="Increase exposure by 10 seconds">+10</button></div></div>
+<div class="row parameter-row"><label id="radiusLabel" for="radius">Primary Main Arm Radius (mm)</label><div class="stepper"><button type="button" data-field="radius" data-delta="-10" aria-label="Decrease Primary Main Arm Radius by 10">−10</button><button type="button" data-field="radius" data-delta="-1" aria-label="Decrease Primary Main Arm Radius by 1">−1</button><input id="radius" type="number" min="1" max="2000" step="any" inputmode="decimal" value="380"><button type="button" data-field="radius" data-delta="1" aria-label="Increase Primary Main Arm Radius by 1">+1</button><button type="button" data-field="radius" data-delta="10" aria-label="Increase Primary Main Arm Radius by 10">+10</button></div></div><div class="row radius-actions"><small id="radiusProfileStatus"></small><button type="button" id="saveRadiusToProfile">Save to Profile</button></div>
+<div class="row parameter-row"><label id="exposureLabel" for="exposure">Pattern Duration (seconds)</label><div class="stepper"><button type="button" data-field="exposure" data-delta="-10" aria-label="Decrease pattern duration by 10 seconds">−10</button><button type="button" data-field="exposure" data-delta="-1" aria-label="Decrease pattern duration by 1 second">−1</button><input id="exposure" type="number" min="0.1" max="3600" step="0.1" inputmode="decimal" value="20"><button type="button" data-field="exposure" data-delta="1" aria-label="Increase pattern duration by 1 second">+1</button><button type="button" data-field="exposure" data-delta="10" aria-label="Increase pattern duration by 10 seconds">+10</button></div></div>
+<small id="standaloneDurationHint" hidden>For this arm when run independently. <a href="#compositionPanel">Composition timing</a> is separate.</small>
 <div class="row parameter-row"><label for="startAngle">LED Arm starting angle (degrees)</label><div class="stepper"><button type="button" data-field="startAngle" data-delta="-10" aria-label="Decrease LED Arm starting angle by 10 degrees">−10</button><button type="button" data-field="startAngle" data-delta="-1" aria-label="Decrease LED Arm starting angle by 1 degree">−1</button><input id="startAngle" type="number" min="-360" max="360" step="1" inputmode="decimal" value="0"><button type="button" data-field="startAngle" data-delta="1" aria-label="Increase LED Arm starting angle by 1 degree">+1</button><button type="button" data-field="startAngle" data-delta="10" aria-label="Increase LED Arm starting angle by 10 degrees">+10</button></div></div>
-<div class="row"><span>Main Arm speed</span><strong id="mainPeriod"></strong></div>
-<div class="row"><span>LED Arm motor speed</span><strong id="ledPeriod"></strong></div></div>
-<div class="layout"><section class="card"><h2>Preview</h2><canvas id="preview" width="600" height="600"></canvas></section>
+<div class="row"><span id="mainPeriodLabel">Main Arm speed</span><strong id="mainPeriod"></strong></div>
+<div class="row"><span id="ledPeriodLabel">LED Arm motor speed</span><strong id="ledPeriod"></strong></div></div>
+<div class="layout"><section class="card"><h2>Preview</h2><div id="previewModes" hidden><button type="button" id="showPatternPreview" aria-pressed="true">Active arm</button><button type="button" id="showCompositionPreview" aria-pressed="false">Combined composition</button></div>
+<div class="row"><button type="button" id="pinPreview" aria-pressed="false">Pin preview</button></div><div id="brushToggleRow" class="row"><label><input id="brushMode" type="checkbox"> Brush color</label></div>
+<div id="brushControls" hidden><label>Color <input id="brushColor" type="color" value="#00ffff"></label><label>Width (px) <input id="brushWidth" type="number" inputmode="numeric" min="8" max="100" value="24"></label><label>Brightness (%) <input id="brushBrightness" type="number" inputmode="numeric" min="0" max="100" value="40"></label></div>
+<canvas id="preview" width="600" height="600"></canvas><small id="brushStatus" role="status" hidden></small><aside id="pinnedPreview" hidden aria-label="Pinned preview"><p id="pinnedTitle">Pinned pattern preview</p><canvas id="pinnedCanvas" width="600" height="600"></canvas><div class="pin-actions"><button type="button" id="expandPreview">Expand</button><button type="button" id="unpinPreview">Unpin</button></div></aside><div id="previewFilters" class="preview-filters" role="group" aria-label="LED paths in preview"></div>
+<div id="combinedPreviewPanel" hidden><canvas id="compositionPreview" width="600" height="600" aria-label="Combined composition preview"></canvas><small id="compositionPreviewStatus" role="status"></small><div class="row"><span>Composition duration</span><strong id="compositionDurationReadout">—</strong></div><div class="row"><span>Shared Main Arm speed</span><strong id="compositionRPM">—</strong></div><small id="compositionTiming"></small></div>
+<details id="rotationOptions" hidden><summary id="rotationSummary">Pattern rotation (optional)</summary>
+<div class="row parameter-row"><label for="primaryPatternRotation">Primary Pattern Rotation (degrees)</label><div class="stepper"><button type="button" data-field="primaryPatternRotation" data-delta="-10" aria-label="Change primary pattern rotation by -10 degrees">-10°</button><button type="button" data-field="primaryPatternRotation" data-delta="-1" aria-label="Change primary pattern rotation by -1 degrees">-1°</button><input id="primaryPatternRotation" type="number" min="0" max="360" step="any" inputmode="decimal" value="0"><button type="button" data-field="primaryPatternRotation" data-delta="1" aria-label="Change primary pattern rotation by +1 degrees">+1°</button><button type="button" data-field="primaryPatternRotation" data-delta="10" aria-label="Change primary pattern rotation by +10 degrees">+10°</button></div></div>
+<div class="row parameter-row"><label for="secondaryPatternRotation">Secondary Pattern Rotation (degrees)</label><div class="stepper"><button type="button" data-field="secondaryPatternRotation" data-delta="-10" aria-label="Change secondary pattern rotation by -10 degrees">-10°</button><button type="button" data-field="secondaryPatternRotation" data-delta="-1" aria-label="Change secondary pattern rotation by -1 degrees">-1°</button><input id="secondaryPatternRotation" type="number" min="0" max="360" step="any" inputmode="decimal" value="0"><button type="button" data-field="secondaryPatternRotation" data-delta="1" aria-label="Change secondary pattern rotation by +1 degrees">+1°</button><button type="button" data-field="secondaryPatternRotation" data-delta="10" aria-label="Change secondary pattern rotation by +10 degrees">+10°</button></div></div>
+<button type="button" id="resetPatternRotations">Reset both to zero</button><small id="rotationIssue" role="status" aria-live="polite"></small>
+</details><small id="rotationDurationSummary" role="status" hidden></small></section>
 <section class="card"><h2>LEDs</h2><small id="ledGeometry"></small><button id="add">Add LED</button><div id="leds"></div></section></div>
+<section class="card" id="pathEffectsCard"><h2>Visual color effects</h2><small>Choose an LED, then tap its path. The tap sets the center; adjust position and width below. Symmetry repeats the highlight on all petals. At crossings, refine the selection with the position slider.</small><div class="effect-controls"><div class="effect-field"><label for="effectSelect">Select effect</label><select id="effectSelect"></select></div><button type="button" id="newEffect">New Effect</button><div class="effect-field"><label for="effectLed">Effect LED</label><select id="effectLed"></select></div><div class="effect-field effect-color"><label id="effectColorLabel" for="effectColor">Color</label><input id="effectColor" type="color" value="#00ffff"></div></div><div class="row"><label for="effectRepeat"><input id="effectRepeat" type="checkbox" checked> Apply to all petals</label></div><label for="effectPosition">Position along petal</label><div class="row effect-slider"><button type="button" id="effectMinus" aria-label="Decrease effect position">−</button><input id="effectPosition" type="range" min="0" max="1000" value="500"><button type="button" id="effectPlus" aria-label="Increase effect position">+</button></div><div class="row"><label for="effectType">Effect type</label><select id="effectType"><option value="visual-path-color">Solid color</option><option value="visual-path-gradient">Color gradient</option><option value="visual-path-flash">Flash burst</option><option value="visual-path-pulse">Brightness pulse</option></select></div><div id="flashOptions" hidden><div class="row"><label for="flashCount">Flash count</label><input id="flashCount" type="number" min="1" max="12" value="3"></div><div class="row"><label for="flashDuty">Lit per flash (%)</label><input id="flashDuty" type="number" min="5" max="95" value="50"></div></div><div id="gradientEnd" hidden><div class="row"><label><input id="middleStop" type="checkbox"> Add middle color</label></div><div id="middleOptions" hidden><div class="row"><label for="middleColor">Middle color</label><input id="middleColor" type="color" value="#ffaa00"></div><label for="middlePosition">Middle position (<output id="middlePositionValue" for="middlePosition">50%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="middlePosition" data-step="-1" aria-label="Decrease middle position">−</button><input id="middlePosition" type="range" min="5" max="95" value="50"><button type="button" data-effect-slider="middlePosition" data-step="1" aria-label="Increase middle position">+</button></div><small>Middle brightness: <output id="middleBrightnessValue">40%</output> (calculated from start and end brightness; black is off).</small></div><div class="row"><label id="effectEndColorLabel" for="effectEndColor">End color</label><input id="effectEndColor" type="color" value="#ff00ff"></div><label for="effectEndBrightness"><span id="effectEndBrightnessLabel">End brightness</span> (<output id="effectEndBrightnessValue">40%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="effectEndBrightness" data-step="-1" aria-label="Decrease end brightness">−</button><input id="effectEndBrightness" type="range" min="0" max="100" value="40"><button type="button" data-effect-slider="effectEndBrightness" data-step="1" aria-label="Increase end brightness">+</button></div></div><label for="effectWidth">Effect width</label><div class="row effect-slider"><button type="button" data-effect-slider="effectWidth" data-step="-1" aria-label="Decrease effect width">−</button><input id="effectWidth" type="range" min="2" max="400" value="80"><button type="button" data-effect-slider="effectWidth" data-step="1" aria-label="Increase effect width">+</button></div><div class="row"><small id="effectAdjustStatus">Tap a path to create an effect.</small></div><label for="effectBrightness"><span id="effectBrightnessLabel">Effect brightness</span>: <output id="effectBrightnessValue">100%</output></label><div class="row effect-slider"><button type="button" data-effect-slider="effectBrightness" data-step="-1" aria-label="Decrease effect brightness">−</button><input id="effectBrightness" type="range" min="0" max="100" value="100"><button type="button" data-effect-slider="effectBrightness" data-step="1" aria-label="Increase effect brightness">+</button></div><small>0% or black turns the LED off during a color effect. A brightness pulse uses the underlying LED color.</small><label for="effectFade">Effect fade (<output id="effectFadeValue" for="effectFade">0%</output>)</label><div class="row effect-slider"><button type="button" data-effect-slider="effectFade" data-step="-1" aria-label="Decrease effect fade">−</button><input id="effectFade" type="range" min="0" max="100" value="0" aria-describedby="effectFadeHelp"><button type="button" data-effect-slider="effectFade" data-step="1" aria-label="Increase effect fade">+</button></div><small id="effectFadeHelp">0% gives a hard edge. At 100%, the effect reaches full strength only at its center.</small><button type="button" id="undoEffect">Undo effect</button><button type="button" id="clearEffects">Clear effects</button><small id="effectStatus"></small></section>
+<div class="card"><h2>Exposure color transitions</h2><small>Change an LED’s base color throughout the exposure. Existing path effects are applied over the changing base. Supported by the current ESP32-S3 LED firmware. Stop times use the individual pattern duration. In a composition, the same color transitions are scaled to that arm’s actual illumination duration.</small><div class="row"><label for="timelineLed">LED</label><select id="timelineLed"></select><label><input type="checkbox" id="timelineEnabled"> Enable color transitions</label></div><div id="timelineControls" hidden><div class="row"><label for="timelineSegments">Equal time segments</label><select id="timelineSegments"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select><button type="button" id="timelineRedistribute">Set equal segments</button></div><small>Setting equal segments redistributes the stops and samples the existing colors at the new times. Edit each stop independently; the first and last positions are fixed.</small><div id="timelineStops"></div><div class="row"><label><input type="checkbox" id="timelineClose"> Fade across closure</label></div><div id="timelineClosureOptions" hidden><label for="timelineClosureFade">Closure fade (<output id="timelineClosureValue">10%</output> of exposure)</label><div class="row effect-slider"><button type="button" id="timelineClosureMinus">−</button><input id="timelineClosureFade" type="range" min="1" max="50" value="10"><button type="button" id="timelineClosurePlus">+</button></div><small>The final portion fades back to the first color. Start and end meet smoothly.</small></div><canvas id="timelineBar" width="600" height="32" aria-label="Exposure color timeline" style="width:100%;height:32px"></canvas><div class="row"><button type="button" id="timelineCopy">Apply to checked preview LEDs</button></div><small>Uses the same LED checkboxes as the brush. Copies are independent and can be edited separately.</small><div class="row"><label for="timelineStagger">Offset between LEDs (%)</label><input id="timelineStagger" type="range" min="0" max="25" step="1" value="0"><output id="timelineStaggerValue">0%</output></div><small>Optional stagger shifts each copied timeline by an additional fraction of the exposure, in ascending LED index order starting with the selected LED. With a stagger, closure fading is enabled for all copies.</small></div><small id="timelineStatus" role="status"></small></div>
 <div class="card"><h2>Pattern files</h2>
 <div class="row"><label for="name">Pattern name</label><input id="name" type="text" maxlength="48" value="New Pattern"></div>
 <div class="row"><small>Suggested name: <strong id="suggestedPatternName"></strong></small><button type="button" id="useSuggestedName">Use suggested name</button></div>
@@ -46,28 +184,88 @@ canvas{display:block;width:100%;max-width:560px;aspect-ratio:1;margin:auto;backg
 <button id="importButton">Open JSON</button>
 <input id="importFile" type="file" accept=".json,.v2pat,application/json" hidden>
 <button id="reset">New Pattern</button>
-<p><small>Export reusable version 2 patterns. Existing version 1 files can still be opened. Version 2 patterns can be imported by the Phone UI. MKS v0.1.29 or later supports solid position-based color effects without fade; the stable Designer preserves imported events but does not edit or preview them.</small></p>
+<p><small>Export reusable version 2 patterns. Existing version 1 files can still be opened. Version 2 patterns can be imported by the Phone UI. The current ESP32-S3 controllers support path color, gradients, flash bursts, brightness pulses, fades and exposure color transitions. Each pattern supports up to 256 events and 48 KiB of compact event JSON.</small></p>
 <div id="status" role="status" aria-live="polite"></div></div>
-<div class="card" id="compositionPanel"><h2>Composition preview (experimental)</h2>
-<small>Arm 1 uses the pattern currently in the editor. Arm 2 uses a separate saved Pattern v2 file. Each arm has its own Main Arm radius; exposure and Main Arm rotation are shared. This preview assumes the second arm is opposite the first (180°).</small>
+<div class="card" id="compositionPanel"><h2>Composition settings</h2>
+<small>Each arm has its own pattern duration. When run together, they share the composition duration and Main Arm rotation.</small>
+<div id="compositionDurationControls" hidden><div class="row parameter-row"><label id="compositionDurationLabel" for="compositionDuration">Pattern Duration (seconds)</label><div class="stepper"><button type="button" data-field="compositionDuration" data-delta="-10" aria-label="Decrease pattern duration by 10 seconds">−10</button><button type="button" data-field="compositionDuration" data-delta="-1" aria-label="Decrease pattern duration by 1 second">−1</button><input id="compositionDuration" type="number" min="0.1" max="3600" step="0.1" inputmode="decimal" value="20"><button type="button" data-field="compositionDuration" data-delta="1" aria-label="Increase pattern duration by 1 second">+1</button><button type="button" data-field="compositionDuration" data-delta="10" aria-label="Increase pattern duration by 10 seconds">+10</button></div></div><small>Duration for running both patterns together. The combined preview shows each arm’s actual illuminated interval.</small></div>
 <div class="row"><label for="compositionName">Composition name</label><input id="compositionName" type="text" maxlength="48" value="New Composition"></div>
-<div class="row"><span>LED Arm 1</span><strong>Current editor pattern</strong></div><small>Arm 1 radius uses the Main Arm radius in the pattern editor above.</small>
-<div class="row"><label for="arm2File">LED Arm 2</label><button type="button" id="chooseArm2">Load Pattern v2</button><button type="button" id="clearArm2">Clear</button></div>
-<div class="row"><label for="arm2Profile">Arm 2 target arm</label><select id="arm2Profile"><option value="pixelblaze">Pixelblaze · 18 LEDs</option><option value="esp32">ESP32-S3 · 20 LEDs</option><option value="reference">Use pattern reference geometry</option><option value="custom">Custom (edit Arm 2)</option></select></div><small id="arm2Geometry"></small><div class="row"><label for="arm2Radius">Arm 2 Main Arm radius (mm)</label><input id="arm2Radius" type="number" min="1" max="2000" step="1" inputmode="numeric" value="500"></div>
-<input id="arm2File" type="file" accept=".json,application/json" hidden>
-<div class="row"><button type="button" id="editArm2">Edit Arm 2 in Pattern editor</button><button type="button" id="applyArm2" hidden>Apply Arm 2 changes</button><button type="button" id="cancelArm2" hidden>Cancel Arm 2 editing</button></div><small id="editorArmStatus"></small><small id="arm2Status">No second-arm pattern loaded</small><div class="row"><span>Composition Main Arm speed</span><strong id="compositionRPM">—</strong></div><small id="compositionTiming"></small>
-<canvas id="compositionPreview" width="600" height="600" aria-label="Combined composition preview"></canvas>
+<div class="row"><label for="arm2Profile">Secondary LED arm profile</label><select id="arm2Profile"></select></div><small id="arm2Geometry"></small><div id="secondaryRadiusControls"><div class="row parameter-row"><label for="arm2Radius">Secondary Main Arm Radius (mm)</label><div class="stepper"><button type="button" data-field="arm2Radius" data-delta="-10" aria-label="Decrease Secondary Main Arm Radius by 10">−10</button><button type="button" data-field="arm2Radius" data-delta="-1" aria-label="Decrease Secondary Main Arm Radius by 1">−1</button><input id="arm2Radius" type="number" min="1" max="2000" step="any" inputmode="decimal" value="500"><button type="button" data-field="arm2Radius" data-delta="1" aria-label="Increase Secondary Main Arm Radius by 1">+1</button><button type="button" data-field="arm2Radius" data-delta="10" aria-label="Increase Secondary Main Arm Radius by 10">+10</button></div></div><div class="row radius-actions"><small id="arm2RadiusProfileStatus"></small><button type="button" id="saveArm2RadiusToProfile">Save to Profile</button></div></div>
 <div class="row"><button class="primary" type="button" id="exportComposition">Export Composition v2</button><button type="button" id="openComposition">Open Composition v2</button></div><input id="compositionFile" type="file" accept=".json,application/json" hidden>
-<small>Each Pattern completes once; the shorter Pattern turns its LEDs off while the Main Arm continues. This preview does not yet simulate lighting events or the physical motion controller.</small>
+<small>Each pattern completes once. Rotation is saved in the composition, not in individual pattern files. Enter the same rotation angles in the Phone UI when running both patterns.</small>
 </div>
 <script>
 "use strict";
-const PROFILES={
- pixelblaze:{ledCount:18,offsetMm:80,spacingMm:1000/60,maxActiveLeds:10},
- esp32:{ledCount:20,offsetMm:50,spacingMm:1000/60,maxActiveLeds:10}
-};
 const copy=v=>JSON.parse(JSON.stringify(v));
-let targetArm=copy(PROFILES.esp32),arm2Target=copy(PROFILES.pixelblaze),referenceArm=null;
+const PROFILE_STORAGE="spiralight-designer-led-arm-profiles-v1";
+const ESP_ACTIVE_LIMIT=10;
+// Firmware profile schema v1 with optional Designer mainRadiusMm metadata.
+// Density is an editing convenience; spacing is stored without rounding.
+const DEFAULT_RADIUS=[380,500]; // existing Designer defaults, not detected hardware
+const validRadius=r=>Number.isFinite(r)&&r>=1&&r<=2000;
+const makeProfile=(id,name,ledCount,offsetMm,spacingMm,masterBrightness=20,mainRadiusMm)=>({
+ schemaVersion:1,type:"led-arm-profile",id,name,ledCount,offsetMm,spacingMm,masterBrightness,
+ ...(mainRadiusMm===undefined?{}:{mainRadiusMm})
+});
+const initialProfiles=()=>[
+ makeProfile("00000001","20 LED - 50 mm Offset",20,50,1000/60,20,DEFAULT_RADIUS[0]),
+ makeProfile("00000002","18 LED - 80 mm Offset",18,80,1000/60,20,DEFAULT_RADIUS[1])
+];
+function normalizeProfile(raw){
+ if(!raw||raw.schemaVersion!==1||raw.type!=="led-arm-profile"||
+    typeof raw.name!=="string"||!raw.name.trim()||raw.name!==raw.name.trim()||raw.name.length>48||/[\x00-\x1f]/.test(raw.name)||
+    !validGeometry(raw)||
+    (raw.masterBrightness!==undefined&&(!Number.isInteger(raw.masterBrightness)||raw.masterBrightness<1||raw.masterBrightness>100)))
+  throw Error("Invalid LED arm profile: check name, count, offset, density and brightness limit.");
+ if(raw.mainRadiusMm!==undefined&&!validRadius(raw.mainRadiusMm))throw Error("Invalid profile Main Arm Radius.");
+ if(raw.id!==undefined&&(typeof raw.id!=="string"||! /^[0-9a-f]{8}$/.test(raw.id)))throw Error("Invalid profile ID.");
+ return makeProfile(raw.id||"",raw.name,raw.ledCount,raw.offsetMm,raw.spacingMm,raw.masterBrightness??20,raw.mainRadiusMm);
+}
+function profileTarget(p){
+ return {...p,maxActiveLeds:Math.min(ESP_ACTIVE_LIMIT,p.ledCount)};
+}
+function targetSnapshot(a){
+ return {ledCount:a.ledCount,offsetMm:a.offsetMm,spacingMm:a.spacingMm,maxActiveLeds:a.maxActiveLeds};
+}
+function validateStore(data){
+ if(!data||!Array.isArray(data.profiles)||!Array.isArray(data.assignments)||data.assignments.length!==2)throw Error("Invalid stored profile library.");
+ const profiles=data.profiles.map(normalizeProfile),ids=new Set(),names=new Set();
+ for(const p of profiles){
+  const name=p.name.toLowerCase();
+  if(!p.id||ids.has(p.id)||names.has(name))throw Error("Duplicate profile ID or name.");
+  ids.add(p.id);names.add(name);
+ }
+ if(data.assignments.some(id=>id!==null&&!ids.has(id)))throw Error("Invalid stored profile assignment.");
+ return {profiles,assignments:[...data.assignments]};
+}
+let storeError="";
+function loadProfileStore(){
+ try{
+  const raw=localStorage.getItem(PROFILE_STORAGE);
+  if(raw!==null)return validateStore(JSON.parse(raw));
+  const profiles=initialProfiles();
+  return {profiles,assignments:profiles.map(p=>p.id)};
+ }catch(e){
+  storeError="Cannot read saved profiles. Existing storage was not overwritten: "+e.message;
+  const profiles=initialProfiles();
+  return {profiles,assignments:profiles.map(p=>p.id)};
+ }
+}
+let profileStore=loadProfileStore();
+function persistProfiles(next){
+ if(storeError)throw Error(storeError);
+ const checked=validateStore(next);
+ localStorage.setItem(PROFILE_STORAGE,JSON.stringify(checked));
+ profileStore=checked;
+}
+const findProfile=id=>profileStore.profiles.find(p=>p.id===id);
+const freshId=profiles=>{
+ let id;
+ do{id=Array.from(crypto.getRandomValues(new Uint8Array(4)),n=>n.toString(16).padStart(2,"0")).join("");}while(profiles.some(p=>p.id===id));
+ return id;
+};
+const startTarget=i=>{const assigned=findProfile(profileStore.assignments[i]);return assigned?profileTarget(assigned):targetSnapshot(profileTarget(initialProfiles()[i]));};
+let targetArm=startTarget(0),arm2Target=startTarget(1),referenceArm=null;
 let LED_COUNT=targetArm.ledCount,OFFSET=targetArm.offsetMm,SPACING=targetArm.spacingMm,MAX_ACTIVE=targetArm.maxActiveLeds;
 const referenceOf=a=>({ledCount:a.ledCount,offsetMm:a.offsetMm,spacingMm:a.spacingMm});
 function validGeometry(a){
@@ -91,19 +289,425 @@ function hardwareIssue(ls,a){
  return "";
 }
 function profileKey(a){
- return Object.keys(PROFILES).find(k=>sameGeometry(a,PROFILES[k])&&a.maxActiveLeds===PROFILES[k].maxActiveLeds)||"custom";
+ // A composition/file snapshot is not an assignment, even if another profile
+ // has identical geometry. The assigned ID remains independent of geometry.
+ const saved=findProfile(a.id);
+ return saved&&sameGeometry(a,saved)&&a.maxActiveLeds===profileTarget(saved).maxActiveLeds?saved.id:"snapshot";
 }
 function inferredTarget(a){
- const match=Object.values(PROFILES).find(p=>sameGeometry(p,a));
- return match?copy(match):{...referenceOf(a),maxActiveLeds:Math.min(10,a.ledCount)};
+ // A file stores physical geometry, not a controller choice. Never silently select
+ // one of multiple named profiles with the same geometry.
+ return {...referenceOf(a),maxActiveLeds:Math.min(ESP_ACTIVE_LIMIT,a.ledCount)};
 }
 const $=id=>document.getElementById(id);
 let nextLedLabel=2;
 let leds=[{index:1,color:"#ff0000",brightness:40,labelId:1}];
 let preservedEvents=[],preservedOffset=0,preservedDirection="cw";
+const EFFECT_KIND="visual-path-color";
+let selectedEffect=null,creatingEffect=true;
+function effects(){return preservedEvents.filter(e=>isPathEffect(e));}
+const GRADIENT_KIND="visual-path-gradient";
+const TIMELINE_KIND="exposure-color-timeline";
+function isPathEffect(effect){return [EFFECT_KIND,GRADIENT_KIND,"visual-path-flash","visual-path-pulse"].includes(effect?.kind);}
+function blendEffect(base,target,amount){
+ const baseWeight=(1-amount)*base.brightness;
+ const targetWeight=amount*target.brightness;
+ const brightness=baseWeight+targetWeight;
+ if(brightness===0)return {color:"#000000",brightness};
+ const color="#"+[1,3,5].map(i=>{
+  const from=parseInt(base.color.slice(i,i+2),16);
+  const to=parseInt(target.color.slice(i,i+2),16);
+  return Math.round((from*baseWeight+to*targetWeight)/brightness).toString(16).padStart(2,"0");
+ }).join("");
+ return {color,brightness};
+}
+function timelineRawColor(led,t,timeline){
+ const normalize=s=>({color:s.color,brightness:s.color.toLowerCase()==="#000000"?0:s.brightness});
+ if(!timeline)return normalize(led);
+ const stops=timeline.stops;
+ if(t<=0)return normalize(stops[0]);
+ if(t>=1)return normalize(stops[stops.length-1]);
+ let i=1;while(i<stops.length-1&&t>stops[i].position)i++;
+ const a=stops[i-1],b=stops[i];
+ return blendEffect(normalize(a),normalize(b),(t-a.position)/(b.position-a.position));
+}
+function timelineColor(led,t,timeline){
+ return previewTimelineColor(led,timeline,t*PREVIEW_PPM);
+}
+const PREVIEW_PPM=1000000;
+function previewEffectIntervals(events,ledIndex,petals) {
+    const timeline=events.find(e=>e.ledIndex===ledIndex&&e.kind==="exposure-color-timeline");
+    const effects=events.filter(e=>e.ledIndex===ledIndex&&e.kind!=="exposure-color-timeline").map(e=>({
+        color:e.color,brightness:e.brightness,center:Math.round(e.position*PREVIEW_PPM),
+        width:Math.round(e.width*PREVIEW_PPM),repeat:e.repeat && petals>0,
+        gradient:e.kind==="visual-path-gradient",endColor:e.endColor,endBrightness:e.endBrightness,
+        middleColor:e.middleColor,middlePosition:(e.middlePosition===undefined?50:e.middlePosition),
+        flash:e.kind==="visual-path-flash",flashCount:e.flashCount??3,flashDuty:e.flashDuty??50,
+        pulse:e.kind==="visual-path-pulse",fade:(e.kind==="visual-path-flash"||e.kind==="visual-path-pulse")?0:(e.fade??0)
+    }));
+    const boundaries=new Set([0,PREVIEW_PPM]);
+    if(timeline){const scale=1-(timeline.closureFade??0)/100,offset=Math.round((timeline.offset??0)*PREVIEW_PPM)%PREVIEW_PPM;for(const s of timeline.stops)boundaries.add((Math.round(s.position*PREVIEW_PPM)*scale+offset)%PREVIEW_PPM);boundaries.add(offset);boundaries.add((scale*PREVIEW_PPM+offset)%PREVIEW_PPM);}
+    function flashBoundaries(e,center,edge,samples) {
+        if(!e.flash)return;
+        const start=center-e.width/2,period=e.width/e.flashCount;
+        for(let k=0;k<e.flashCount;k++) {
+            for(const b of [start+(k+(1-e.flashDuty/100)/2)*period,start+(k+(1+e.flashDuty/100)/2)*period])
+                if(Math.abs(b-center)<=edge)samples.push(b);
+        }
+    }
+    for(const e of effects) {
+        const half=e.width/2;
+        if(e.repeat) {
+            if(e.width*petals>=PREVIEW_PPM && !e.gradient && !e.flash && !e.pulse && !e.fade) continue;
+            const period=PREVIEW_PPM/petals;
+            const center=(e.center*petals%PREVIEW_PPM)/petals;
+            for(let k=-1;k<=petals;k++) {
+                const middle=center+k*period;
+                const edge=Math.min(half,period/2);
+                const samples=[middle-edge,middle+edge];
+                if(e.pulse)samples.push(middle);
+                if(e.fade){const flat=half*(1-e.fade/100);if(flat<edge)samples.push(middle-flat,middle+flat); }
+                if(e.gradient && e.middleColor) {const stop=middle-half+e.width*e.middlePosition/100;if(Math.abs(stop-middle)<edge)samples.push(stop);}
+                flashBoundaries(e,middle,edge,samples);
+                for(const b of samples)if(b>0&&b<PREVIEW_PPM)boundaries.add(b);
+            }
+        } else {
+            const samples=[e.center-half,e.center+half];
+            if(e.pulse)samples.push(e.center);
+            if(e.fade){const flat=half*(1-e.fade/100);samples.push(e.center-flat,e.center+flat); }
+            if(e.gradient&&e.middleColor)samples.push(e.center-half+e.width*e.middlePosition/100);
+            flashBoundaries(e,e.center,half,samples);
+            for(const b of samples)if(b>0&&b<PREVIEW_PPM)boundaries.add(b);
+        }
+    }
+    return {effects,timeline,boundaries:[...boundaries].sort((a,b)=>a-b)};
+}
+function gradientBlend(a,b,t) {
+    t=Math.max(0,Math.min(1,t));
+    const x=(1-t)*a.brightness,y=t*b.brightness,brightness=x+y;
+    if(!brightness)return {color:"#000000",brightness:0};
+    return {color:"#"+[1,3,5].map(i=>Math.round((parseInt(a.color.slice(i,i+2),16)*x+parseInt(b.color.slice(i,i+2),16)*y)/brightness).toString(16).padStart(2,"0")).join(""),brightness};
+}
+function previewTimelineColor(led,timeline,progress) {
+    const normalize=v=>({color:v.color,brightness:v.color.toLowerCase()==="#000000"?0:v.brightness});
+    if(!timeline)return normalize(led);
+    const stops=timeline.stops,offset=Math.round((timeline.offset??0)*PREVIEW_PPM)%PREVIEW_PPM,fade=(timeline.closureFade??0)/100;
+    let u=progress-offset;if(u<0)u+=PREVIEW_PPM;
+    if(fade&&u>PREVIEW_PPM*(1-fade))return gradientBlend(normalize(stops[stops.length-1]),normalize(stops[0]),(u/PREVIEW_PPM-(1-fade))/fade);
+    u/=1-fade;
+    if(u<=0)return normalize(stops[0]);
+    if(u>=PREVIEW_PPM)return normalize(stops[stops.length-1]);
+    let i=1;while(i+1<stops.length&&u>Math.round(stops[i].position*PREVIEW_PPM))i++;
+    const a=stops[i-1],b=stops[i],lo=Math.round(a.position*PREVIEW_PPM),hi=Math.round(b.position*PREVIEW_PPM);
+    return gradientBlend(normalize(a),normalize(b),(u-lo)/(hi-lo));
+}
+function previewEffectAt(led,effects,progress,petals,timeline) {
+    const normalized=v=>({color:v.color,brightness:v.color.toLowerCase()==="#000000"?0:v.brightness});
+    const underlying=previewTimelineColor(led,timeline,progress);
+    let winner={...underlying,gradient:!!timeline};
+    for(const e of effects) {
+        let offset=progress-e.center,width=e.width;
+        if(e.repeat) {
+            offset*=petals;width*=petals;
+            offset-=Math.floor(offset/PREVIEW_PPM+0.5)*PREVIEW_PPM;
+        }
+        if(Math.abs(offset)*2>width)continue;
+        const t=Math.max(0,Math.min(1,offset/width+0.5));
+        if(e.flash) {
+            const phase=t*e.flashCount;
+            winner=t<1&&phase%1>=(1-e.flashDuty/100)/2&&phase%1<(1+e.flashDuty/100)/2?normalized(e):{color:"#000000",brightness:0};
+            continue;
+        }
+        if(e.pulse) {
+            const base=underlying;
+            winner={color:base.color,brightness:base.color.toLowerCase()==="#000000"?0:base.brightness+(Math.max(base.brightness,e.brightness)-base.brightness)*Math.sin(Math.PI*t)**2,pulse:true};
+            continue;
+        }
+        let target=normalized(e);
+        if(e.gradient) {
+            const end=normalized({color:e.endColor,brightness:e.endBrightness});
+            if(e.middleColor) {
+                const middle=normalized({color:e.middleColor,brightness:(target.brightness+end.brightness)/2});
+                const stop=e.middlePosition/100;
+                target=t<=stop?gradientBlend(target,middle,t/stop):gradientBlend(middle,end,(t-stop)/(1-stop));
+            }else target=gradientBlend(target,end,t);
+            target.gradient=true;
+        }
+        const amount=e.fade?Math.min(1,(width-2*Math.abs(offset))*100/(width*e.fade)):1;
+        if(amount>=1)winner=target;
+        else if(amount>0)winner={...gradientBlend(winner,target,amount),fade:true};
+    }
+    return winner;
+}
+function validateImportedEvents(events,leds) {
+    if(!Array.isArray(events)||events.length>256) throw Error('At most 256 color effects are supported.');
+    const indices=new Set(leds.map(l=>l.index)),timelines=new Set();
+    for(const e of events) {
+        if(e?.kind==='exposure-color-timeline') {
+            const offset=e.offset===undefined?0:e.offset,fade=e.closureFade===undefined?0:e.closureFade;
+            if(!indices.has(e.ledIndex)||timelines.has(e.ledIndex)||!Array.isArray(e.stops)||e.stops.length<2||e.stops.length>13||!Number.isFinite(offset)||offset<0||offset>=1||!Number.isInteger(fade)||fade<0||fade>50||(offset&&!fade))throw Error('Invalid or duplicate exposure timeline.');
+            let last=-1;
+            for(const s of e.stops){if(!s||!Number.isFinite(s.position)||s.position<0||s.position>1||Math.round(s.position*PREVIEW_PPM)<=last||typeof s.color!=='string'||!/^#[0-9a-fA-F]{6}$/.test(s.color)||!Number.isInteger(s.brightness)||s.brightness<0||s.brightness>100)throw Error('Invalid exposure timeline stop.');last=Math.round(s.position*PREVIEW_PPM);}
+            if(e.stops[0].position!==0||e.stops[e.stops.length-1].position!==1)throw Error('Exposure timeline must start at 0% and end at 100%.');
+            timelines.add(e.ledIndex);continue;
+        }
+        if(!e || !['visual-path-color','visual-path-gradient','visual-path-flash','visual-path-pulse'].includes(e.kind)) throw Error('Unsupported effect kind: '+String(e?.kind||'unknown'));
+        if(e.fade!==undefined && (!Number.isInteger(e.fade)||e.fade<0||e.fade>100))throw Error('Invalid effect fade percentage.');
+        if(!indices.has(e.ledIndex)||!Number.isFinite(e.position)||e.position<0||e.position>1||
+           !Number.isFinite(e.width)||e.width<0.000001||e.width>1||typeof e.repeat!=='boolean'||
+           typeof e.color!=='string'||!/^#[0-9a-fA-F]{6}$/.test(e.color)||
+           !Number.isInteger(e.brightness)||e.brightness<0||e.brightness>100) throw Error('Invalid color effect or missing target LED.');
+        if(e.kind==='visual-path-flash') {
+            const count=e.flashCount===undefined?3:e.flashCount,duty=e.flashDuty===undefined?50:e.flashDuty;
+            if(!Number.isInteger(count)||count<1||count>12||!Number.isInteger(duty)||duty<5||duty>95)
+                throw Error('Invalid flash count or duty cycle.');
+        }
+        if(e.kind==='visual-path-gradient') {
+            if(typeof e.endColor!=='string'||!/^#[0-9a-fA-F]{6}$/.test(e.endColor)||!Number.isInteger(e.endBrightness)||e.endBrightness<0||e.endBrightness>100)
+                throw Error('Invalid gradient endpoint.');
+            if(e.middleColor!==undefined&&(typeof e.middleColor!=='string'||!/^#[0-9a-fA-F]{6}$/.test(e.middleColor)||
+                !Number.isInteger((e.middlePosition===undefined?50:e.middlePosition))||((e.middlePosition===undefined?50:e.middlePosition))<5||((e.middlePosition===undefined?50:e.middlePosition))>95))
+                throw Error('Invalid gradient middle stop.');
+        }
+    }
+    if(new TextEncoder().encode(JSON.stringify(events)).length>49152) throw Error('Effect data exceeds 48 KB.');
+}
+function moveLedEffects(oldIndex,newIndex){
+ if(oldIndex===newIndex)return;
+ for(const e of preservedEvents)if((isPathEffect(e)||e.kind===TIMELINE_KIND)&&e.ledIndex===oldIndex)e.ledIndex=newIndex;
+ // The selector is rebuilt after the LED index changes.
+}
+function removeLedEffects(index){
+ preservedEvents=preservedEvents.filter(e=>!(isPathEffect(e)||e.kind===TIMELINE_KIND)||e.ledIndex!==index);
+ if(selectedEffect&&selectedEffect.ledIndex===index){selectedEffect=null;creatingEffect=true;}
+}
+function effectTarget(){
+ return leds.find(led=>String(led.index)===$("effectLed").value);
+}
+function showEffectBrightness(brightness){
+ $("effectBrightness").value=String(brightness);
+ $("effectBrightnessValue").textContent=$("effectBrightness").value+"%";
+ updateMiddleReadout();
+}
+// Use the same independent swatch as the validated base LED color control.
+function installEffectSwatch(id){
+ const input=$(id),well=document.createElement("span");
+ well.className="led-color-well";
+ input.parentNode.insertBefore(well,input);well.append(input);
+ const sync=()=>{well.style.backgroundColor=input.value;input.title=input.value;};
+ input.addEventListener("input",sync);input.addEventListener("change",sync);sync();
+}
+function syncEffectSwatches(){
+ for(const id of ["effectColor","middleColor","effectEndColor","brushColor"]){
+  const input=$(id);
+  if(input.parentElement.classList.contains("led-color-well")){
+   input.parentElement.style.backgroundColor=input.value;input.title=input.value;
+  }
+ }
+}
+function updateMiddleReadout(){
+ $("middlePositionValue").textContent=$("middlePosition").value+"%";
+ const start=$("effectColor").value.toLowerCase()==="#000000"?0:Number($("effectBrightness").value);
+ const end=$("effectEndColor").value.toLowerCase()==="#000000"?0:Number($("effectEndBrightness").value);
+ $("middleBrightnessValue").textContent=($("middleColor").value.toLowerCase()==="#000000"?0:(start+end)/2)+"%";
+}
+for(const id of ["effectColor","middleColor","effectEndColor","brushColor"])installEffectSwatch(id);
+function showGradientControls(){
+ const kind=$("effectType").value;
+ const gradient=kind===GRADIENT_KIND;
+ $("flashOptions").hidden=kind!=="visual-path-flash";
+ $("middleOptions").hidden=!$("middleStop").checked;
+ $("effectColor").disabled=kind==="visual-path-pulse";
+ $("effectBrightnessLabel").textContent=kind==="visual-path-pulse"?"Peak brightness":"Effect brightness";
+ $("effectFade").disabled=kind==="visual-path-pulse"||kind==="visual-path-flash";
+ document.querySelectorAll('[data-effect-slider="effectFade"]').forEach(button=>button.disabled=$("effectFade").disabled);
+ $("gradientEnd").hidden=!gradient;
+ syncEffectSwatches();
+ updateMiddleReadout();
+ $("effectColorLabel").textContent=gradient?"Start color":"Color";
+ $("effectEndBrightnessValue").textContent=$("effectEndBrightness").value+"%";
+}
+function refreshEffectUI(preferredIndex=null){
+ const effectSelect=$("effectSelect"),all=effects();effectSelect.replaceChildren();
+ const none=document.createElement("option");none.value="new";none.textContent="New effect (tap path)";effectSelect.append(none);
+ all.forEach((e,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent="Effect "+(i+1)+" — LED "+e.ledIndex;effectSelect.append(o);});
+ const active=all.indexOf(selectedEffect);effectSelect.value=creatingEffect||active<0?"new":String(active);
+ const sel=$("effectLed"),old=preferredIndex===null?sel.value:String(preferredIndex);sel.replaceChildren();
+ for(const l of leds){const o=document.createElement("option");o.value=l.index;o.textContent="LED "+l.labelId+" (index "+l.index+")";sel.append(o);}
+ if(selectedEffect&&!creatingEffect&&leds.some(l=>l.index===selectedEffect.ledIndex))sel.value=String(selectedEffect.ledIndex);else if(leds.some(l=>String(l.index)===old))sel.value=old;
+ updateEffectStatus();
+ const e=creatingEffect?null:selectedEffect;
+ if(e)$("effectColor").value=e.color;
+ $("effectType").value=e?.kind??EFFECT_KIND;
+ $("flashCount").value=e?.flashCount??3;
+ $("flashDuty").value=e?.flashDuty??50;
+ $("middleStop").checked=!!e?.middleColor;
+ $("middleColor").value=e?.middleColor??"#ffaa00";
+ $("middlePosition").value=e?.middlePosition??50;
+ $("effectEndColor").value=e?.endColor??"#ff00ff";
+ $("effectEndBrightness").value=e?.endBrightness??(effectTarget()?.brightness??40);
+ showGradientControls();
+ $("effectAdjustStatus").textContent=creatingEffect?"Tap the chosen LED path to create a new effect.":e?"Selected effect: adjust its settings or change its LED.":"Choose New Effect to begin.";
+ if(e){
+  const S=Math.max(1,Number($("s").value)),period=1/S;
+  $("effectPosition").value=String(Math.round((S===1?e.position:(e.position%period)/period)*1000));
+  $("effectWidth").max=String(Math.max(400,Math.ceil(e.width/period*1000)));
+  $("effectWidth").value=String(Math.round(Math.max(2,(e.width||0.04)/period*1000)));
+  $("effectRepeat").checked=!!e.repeat;
+ }else{
+  $("effectWidth").max="400";$("effectWidth").value="80";
+  $("effectRepeat").checked=$("mode").value==="symmetry"&&Number($("s").value)>0;
+ }
+ showEffectBrightness(Number.isFinite(e?.brightness)?e.brightness:(effectTarget()?.brightness??0));
+ $("effectFade").value=String(e?.fade??0);
+ $("effectFadeValue").textContent=$("effectFade").value+"%";
+ $("effectRepeat").disabled=$("mode").value!=="symmetry"||Number($("s").value)===0;
+  if($("effectRepeat").disabled)$("effectRepeat").checked=false;
+}
+function updateSelectedEffect(event){
+ const e=selectedEffect;if(!e)return;
+ const S=Math.max(1,Number($("s").value)),period=1/S;
+ const petal=Math.min(S-1,Math.floor(e.position/period));
+ if(event.target.id==="effectPosition")e.position=Number(((petal+Number($("effectPosition").value)/1000)*period).toFixed(6));
+ if(event.target.id==="effectWidth")e.width=Math.min(1,Math.max(0.000001,Number((Number($("effectWidth").value)/1000*period).toFixed(6))));
+ if(event.target.id==="effectRepeat"){e.repeat=$("effectRepeat").checked&&$("mode").value==="symmetry"&&Number($("s").value)>0;refreshEffectUI(e.ledIndex);}
+ draw();
+}
+function updateEffectStatus(){
+ const count=preservedEvents.length,bytes=new TextEncoder().encode(JSON.stringify(preservedEvents)).length;
+ let status=count+" / 256 events · "+(bytes/1024).toFixed(1)+" / 48 KiB";
+ try{validateImportedEvents(preservedEvents,leds);}catch(e){status+=" — "+e.message;}
+ $("effectStatus").textContent=status;
+}
 let arm2Pattern=null;
 let arm1EditingBackup=null;
+let arm2HiddenIndices=[];
+let previewMode="pattern",pinnedPreviewMode="pattern";
+const rotationFields=["primaryPatternRotation","secondaryPatternRotation"];
+function hasSecondPattern(){return !!(arm1EditingBackup||arm2Pattern);}
+function editorRevolutions(){
+ const r=Number($("r").value);
+ return arm1EditingBackup?[arm1EditingBackup.pattern.motion.revolutions,r]:arm2Pattern?[r,arm2Pattern.motion.revolutions]:[r];
+}
+function readPatternRotations(){
+ return rotationFields.map(id=>$(id).value.trim()===""?NaN:Number($(id).value));
+}
+function writePatternRotations(starts){
+ rotationFields.forEach((id,i)=>$(id).value=String(starts[i]??0));
+}
+function compositionTimingPlan(revolutions,exposure,degrees){
+ if(!Number.isFinite(exposure)||exposure<0.1||exposure>3600||revolutions.some(r=>!Number.isInteger(r)||r<1||r>100))throw Error("Enter valid closure revolutions and composition pattern duration.");
+ if(degrees.length!==revolutions.length||degrees.some(d=>!Number.isFinite(d)||d<0||d>360))throw Error("Enter pattern rotations from 0 to 360 degrees.");
+ const normalized=degrees.map(d=>d===360?0:d);
+ const base=Math.max(...revolutions),shared=Math.max(...revolutions.map((r,i)=>r+(normalized[i]>0?1:0)));
+ const turnSeconds=exposure/base;
+ const arms=revolutions.map((r,i)=>{
+  const angle=normalized[i],start=turnSeconds*(angle/360),duration=turnSeconds*r;
+  return {start,duration,end:start+duration,degrees:angle,rotation:angle*Math.PI/180};
+ });
+ const illuminationEnd=Math.max(...arms.map(w=>w.end));
+ return {base,shared,exposure,mainRPM:60*base/exposure,illuminationEnd,extension:Math.max(0,illuminationEnd-exposure),arms};
+}
+// Earlier composition files stored seconds. Preserve their visible angular
+// displacement; whole dark revolutions are no longer needed.
+function legacyPatternRotations(revolutions,seconds,starts){
+ const shared=Math.max(...revolutions);
+ if(!Number.isFinite(seconds)||seconds<=0||starts.some((start,i)=>!Number.isFinite(start)||start<0||start>seconds*(shared-revolutions[i])/shared+1e-9))
+  throw Error("Invalid legacy illumination timing.");
+ return starts.map(start=>{
+  const angle=360*shared*start/seconds;
+  const turns=Math.round(angle/360);
+  return Math.abs(angle-360*turns)<1e-8?0:angle%360;
+ });
+}
+function compositionDurationSeconds(){return Number($(hasSecondPattern()?"compositionDuration":"exposure").value);}
+function currentTimingPlan(){
+ return compositionTimingPlan(editorRevolutions(),compositionDurationSeconds(),hasSecondPattern()?readPatternRotations():[0]);
+}
+function pathForArm(m,armIndex,rotation,radius,d,scale){
+ const start=m.offsetAngleDeg*Math.PI/180,phase=armIndex*Math.PI+rotation;
+ const direction=m.direction==="ccw"?-1:1,sign=m.mode==="symmetry"?-1:1;
+ return t=>{
+  const x=phase+2*Math.PI*m.revolutions*t+(m.symmetry===0?start:0);
+  const angle=x+sign*direction*2*Math.PI*m.symmetry*t+(m.symmetry===0?0:start);
+  return [300+(radius*Math.sin(x)+d*Math.sin(angle))*scale,300-(radius*Math.cos(x)+d*Math.cos(angle))*scale];
+ };
+}
+function syncPreviewMode(){
+ const paired=hasSecondPattern();
+ if(!paired){previewMode="pattern";if(pinnedPreviewMode==="composition")pinnedPreviewMode="pattern";}
+ const combined=previewMode==="composition";
+ $("previewModes").hidden=!paired;
+ $("showPatternPreview").setAttribute("aria-pressed",String(!combined));
+ $("showCompositionPreview").setAttribute("aria-pressed",String(combined));
+ for(const id of ["preview","previewFilters","brushToggleRow"])$(id).hidden=combined;
+ $("brushControls").hidden=combined||!$("brushMode").checked;
+ $("brushStatus").hidden=combined||!$("brushMode").checked;
+ $("combinedPreviewPanel").hidden=!combined;
+ $("pinnedTitle").textContent=pinnedPreviewMode==="composition"?"Pinned composition":"Pinned active arm";
+}
+function selectPreviewMode(mode){
+ if(brushStroke)finishBrushStroke(true);
+ previewMode=mode;syncPreviewMode();syncPinnedPreview();
+}
+$("showPatternPreview").onclick=()=>selectPreviewMode("pattern");
+$("showCompositionPreview").onclick=()=>selectPreviewMode("composition");
+function syncCompositionUI(){
+ const editing=!!arm1EditingBackup,paired=hasSecondPattern();
+ $("editorArmStatus").textContent=editing?"Editing secondary LED arm":"Editing primary LED arm";
+ $("editArm2").hidden=editing;
+ $("editArm2").textContent=arm2Pattern?"Edit secondary pattern":"Create secondary pattern";
+ $("chooseArm2").hidden=editing;$("chooseArm2").disabled=editing;
+ $("clearArm2").hidden=editing||!arm2Pattern;$("clearArm2").disabled=editing;
+ $("applyArm2").hidden=!editing;$("cancelArm2").hidden=!editing;
+ $("arm2Status").textContent=editing?"Apply or cancel to return to the primary pattern.":arm2Pattern?"Secondary: "+arm2Pattern.name+" · R"+arm2Pattern.motion.revolutions+" · "+arm2Pattern.exposureSeconds+" s standalone":"No secondary pattern loaded";
+ $("exposureLabel").textContent="Pattern Duration (seconds)";
+ $("standaloneDurationHint").hidden=!paired;
+ $("mainPeriodLabel").textContent=paired?"Main Arm speed (standalone)":"Main Arm speed";
+ $("ledPeriodLabel").textContent=paired?"LED Arm motor speed (standalone)":"LED Arm motor speed";
+ $("compositionDurationControls").hidden=!paired;
+ $("rotationOptions").hidden=!paired;
+ $("arm2Profile").disabled=editing;$("openComposition").disabled=editing;
+ $("secondaryRadiusControls").hidden=editing;
+ syncPreviewMode();refreshRadiusUI();
+}
+function syncRotationTiming(){
+ const paired=hasSecondPattern(),angles=readPatternRotations();
+ rotationFields.forEach(id=>$(id).disabled=!paired);
+ const fmt=n=>Number.isFinite(n)?Number(n.toFixed(6))+"°":"—";
+ $("rotationSummary").textContent="Pattern rotation (primary "+fmt(angles[0])+" · secondary "+fmt(angles[1])+")";
+ const durationSummary=$("rotationDurationSummary");
+ durationSummary.hidden=!paired;durationSummary.textContent="";
+ try{
+  const timing=currentTimingPlan();
+  $("rotationIssue").textContent="";
+  if(paired)durationSummary.textContent="Illumination ends at: "+timing.illuminationEnd.toFixed(3)+" s"+
+    (timing.extension>1e-8?" ("+timing.extension.toFixed(3)+" s beyond Pattern Duration)":" (within Pattern Duration)");
+  return timing;
+ }catch(e){
+  $("rotationIssue").textContent=paired?e.message:"";
+  if(paired)$("rotationSummary").textContent+=" — check rotation";
+  return null;
+ }
+}
+rotationFields.forEach(id=>$(id).addEventListener("input",draw));
+$("resetPatternRotations").onclick=()=>{writePatternRotations([0,0]);draw();};
 function message(text,error=false){$("status").textContent=text;$("status").className=error?"error":"";}
+const hiddenPreviewLEDs=new WeakSet();
+function renderPreviewFilters(){
+ const root=$("previewFilters");root.replaceChildren();
+ for(const led of leds){
+  const label=document.createElement("label");
+  const input=document.createElement("input");input.type="checkbox";
+  input.checked=!hiddenPreviewLEDs.has(led);
+  input.onchange=()=>{
+   if(input.checked)hiddenPreviewLEDs.delete(led);else hiddenPreviewLEDs.add(led);
+   draw();
+  };
+  label.append(input," LED "+led.labelId);
+  root.append(label);
+ }
+}
 function renderLEDs(){
  updateGeometryStatus();
  const root=$("leds");root.replaceChildren();
@@ -111,11 +715,11 @@ function renderLEDs(){
   const div=document.createElement("div");div.className="led";
   const heading=document.createElement("div");heading.className="row";
   const title=document.createElement("strong");title.textContent="LED "+led.labelId;
-  const remove=document.createElement("button");remove.textContent="Remove";remove.onclick=()=>{if(leds.length===1)return;leds.splice(pos,1);renderLEDs();draw();};
+  const remove=document.createElement("button");remove.textContent="Remove";remove.onclick=()=>{if(leds.length===1)return;removeLedEffects(led.index);leds.splice(pos,1);renderLEDs();draw();};
   heading.append(title,remove);div.append(heading);
   const index=document.createElement("input");index.type="range";index.min=1;index.max=Math.max(LED_COUNT,led.index);index.value=led.index;
   const indexLabel=document.createElement("span");indexLabel.textContent="Index "+led.index;
-  index.oninput=()=>{const value=Number(index.value);if(value>LED_COUNT){index.value=led.index;return;}if(leds.some((v,i)=>i!==pos&&v.index===value)){index.value=led.index;return;}led.index=value;indexLabel.textContent="Index "+value;index.max=LED_COUNT;draw();};
+  index.oninput=()=>{const value=Number(index.value);if(value>LED_COUNT){index.value=led.index;return;}if(leds.some((v,i)=>i!==pos&&v.index===value)){index.value=led.index;return;}moveLedEffects(led.index,value);led.index=value;indexLabel.textContent="Index "+value;index.max=LED_COUNT;refreshEffectUI(selectedEffect?.ledIndex??value);draw();};
   const indexRow=document.createElement("div");indexRow.className="index-controls";
   const minus=document.createElement("button");minus.type="button";minus.textContent="−";minus.setAttribute("aria-label","Previous LED index");
   const plus=document.createElement("button");plus.type="button";plus.textContent="+";plus.setAttribute("aria-label","Next LED index");
@@ -123,7 +727,7 @@ function renderLEDs(){
    let next=led.index>LED_COUNT&&direction<0?LED_COUNT:led.index+direction;
    while(next>=1&&next<=LED_COUNT&&leds.some((v,i)=>i!==pos&&v.index===next))next+=direction;
    if(next<1||next>LED_COUNT)return;
-   led.index=next;index.value=next;indexLabel.textContent="Index "+next;draw();
+   moveLedEffects(led.index,next);led.index=next;index.value=next;indexLabel.textContent="Index "+next;refreshEffectUI(selectedEffect?.ledIndex??next);draw();
   }
   minus.onclick=()=>changeIndex(-1);plus.onclick=()=>changeIndex(1);
   indexRow.append(indexLabel,minus,index,plus);div.append(indexRow);
@@ -139,13 +743,14 @@ function renderLEDs(){
   const colorRow=document.createElement("div");colorRow.className="row";const colorLabel=document.createElement("label");colorLabel.textContent="Color";colorRow.append(colorLabel,colorWell);div.append(colorRow);
   const brightness=document.createElement("input");brightness.type="range";brightness.min=0;brightness.max=100;brightness.value=led.brightness;
   const brightLabel=document.createElement("span");brightLabel.textContent="Brightness "+led.brightness+"%";
-  brightness.oninput=()=>{led.brightness=Number(brightness.value);brightLabel.textContent="Brightness "+led.brightness+"%";draw();};
+  brightness.oninput=()=>{led.brightness=Number(brightness.value);brightLabel.textContent="Brightness "+led.brightness+"%";if(effectTarget()===led&&!Number.isFinite(selectedEffect?.brightness))showEffectBrightness(led.brightness);draw();};
   const brightRow=document.createElement("div");brightRow.className="row";brightRow.append(brightLabel,brightness);div.append(brightRow);
   root.append(div);
  });
- $("add").disabled=leds.length>=Math.min(MAX_ACTIVE,LED_COUNT);
+ $("add").disabled=leds.length>=Math.min(MAX_ACTIVE,LED_COUNT);renderPreviewFilters();refreshEffectUI();
 }
 function updateGeometryStatus(){
+ syncProfileUI();
  const a=referenceArm||referenceOf(targetArm),issue=hardwareIssue(leds,targetArm);
  $("ledGeometry").textContent=describe(targetArm)+" · up to "+MAX_ACTIVE+" active";
  $("geometryStatus").textContent=(issue?"Incompatible — "+issue:sameGeometry(a,targetArm)?"Compatible — matching geometry":"Compatible — different geometry; appearance may differ")+"\nReference: "+describe(a)+"\nTarget: "+describe(targetArm);
@@ -155,10 +760,56 @@ function updateGeometryStatus(){
  const secondTarget=arm1EditingBackup?targetArm:arm2Target;
  $("arm2Geometry").textContent=describe(secondTarget)+" · up to "+secondTarget.maxActiveLeds+" active";
 }
+function option(value,label,disabled=false){
+ const o=document.createElement("option");o.value=value;o.textContent=label;o.disabled=disabled;return o;
+}
+function fillAssignment(select,target,referenceAvailable){
+ const key=profileKey(target);
+ select.replaceChildren(...profileStore.profiles.map(p=>option(p.id,p.name)));
+ if(key==="snapshot")select.append(option("snapshot","Current geometry (not a saved profile)",true));
+ if(referenceAvailable)select.append(option("reference","Use pattern reference geometry"));
+ select.value=key;
+}
+function assignedRadius(target){
+ const p=findProfile(target?.id);
+ return p&&validRadius(p.mainRadiusMm)?p.mainRadiusMm:undefined;
+}
+function applyProfileRadius(target,field){
+ const value=assignedRadius(target);
+ if(value!==undefined)$(field).value=value;
+}
+function refreshRadiusUI(){
+ $("radiusLabel").textContent=(arm1EditingBackup?"Secondary":"Primary")+" Main Arm Radius (mm)";
+ for(const [target,field,status,button] of [
+  [targetArm,"radius","radiusProfileStatus","saveRadiusToProfile"],
+  [arm2Target,"arm2Radius","arm2RadiusProfileStatus","saveArm2RadiusToProfile"]
+ ]){
+  const profile=findProfile(target.id),radius=assignedRadius(target);
+  $(status).textContent=!profile?"No saved profile selected":radius===undefined?"Profile radius not yet saved":"Profile default: "+radius+" mm";
+  $(button).disabled=!profile||!validRadius(Number($(field).value))||(field==="arm2Radius"&&!!arm1EditingBackup);
+ }
+}
+function saveRadiusToProfile(target,field){
+ try{
+  const value=Number($(field).value),p=findProfile(target.id);
+  if(!p)throw Error("Select a saved LED arm profile.");
+  if(!validRadius(value))throw Error("Enter a valid Main Arm Radius.");
+  const next=copy(profileStore);
+  next.profiles.find(x=>x.id===p.id).mainRadiusMm=value;
+  persistProfiles(next);
+  // Saving the default changes the named profile but not the other arm's working radius.
+  refreshTargets(p.id);
+  if(managedProfileId===p.id)$("profileRadius").value=value;
+  message("Saved "+value+" mm to "+p.name+".");
+ }catch(e){message(e.message,true);}
+}
+$("saveRadiusToProfile").onclick=()=>saveRadiusToProfile(targetArm,"radius");
+$("saveArm2RadiusToProfile").onclick=()=>saveRadiusToProfile(arm2Target,"arm2Radius");
 function syncProfileUI(){
- const key=profileKey(targetArm);
- $("profile").value=key;$("customProfile").hidden=key!=="custom";
- for(const [id,value] of [["customCount",LED_COUNT],["customOffset",OFFSET],["customSpacing",SPACING],["customActive",MAX_ACTIVE]])$(id).value=value;
+ $("editorProfileLabel").textContent=arm1EditingBackup?"Secondary LED arm profile":"Primary LED arm profile";
+ fillAssignment($("profile"),targetArm,!!referenceArm);
+ fillAssignment($("arm2Profile"),arm1EditingBackup?targetArm:arm2Target,!!arm2Pattern);
+ refreshRadiusUI();
 }
 function setTarget(a,allowIncompatible=false){
  if(!validTarget(a))throw Error("Invalid hardware profile. Check count, offset, spacing and active limit.");
@@ -167,19 +818,167 @@ function setTarget(a,allowIncompatible=false){
  syncProfileUI();
 }
 function switchTarget(a){
- // Keep the original indices even when some do not fit. The preview/export
- // is blocked until explicit conversion or editing; no silent clipping.
- setTarget(a,true);renderLEDs();draw();
+ // Never remove a LED or mutate the source reference geometry on selection.
+ setTarget(a,true);applyProfileRadius(a,"radius");renderLEDs();draw();
  message(hardwareIssue(leds,targetArm)||"Target arm changed; reference geometry retained.",!!hardwareIssue(leds,targetArm));
+}
+function assignProfile(position,id){
+ const next=copy(profileStore);next.assignments[position]=id;
+ persistProfiles(next);
 }
 $("profile").onchange=()=>{
  const key=$("profile").value;
- if(key==="custom"){$("customProfile").hidden=false;return;}
- try{switchTarget(PROFILES[key]);}catch(e){syncProfileUI();message(e.message,true);}
+ try{
+  const next=key==="reference"&&referenceArm?inferredTarget(referenceArm):findProfile(key)?profileTarget(findProfile(key)):null;
+  if(!next)throw Error("Select a saved LED arm profile.");
+  // While editing Arm 2, Apply commits the selection and Cancel leaves its original assignment.
+  if(!arm1EditingBackup)assignProfile(0,key==="reference"?null:key);
+  switchTarget(next);
+ }catch(e){syncProfileUI();message(e.message,true);}
 };
-$("applyProfile").onclick=()=>{
- try{switchTarget({ledCount:Number($("customCount").value),offsetMm:Number($("customOffset").value),spacingMm:Number($("customSpacing").value),maxActiveLeds:Number($("customActive").value)});}
- catch(e){message(e.message,true);}
+let managedProfileId="";
+function profileMessage(text,error=false){
+ $("profileStatus").textContent=text;$("profileStatus").className=error?"error":"";
+}
+function showProfile(p){
+ $("profileName").value=p?.name||"";
+ $("profileCount").value=p?.ledCount??20;
+ $("profileOffset").value=p?.offsetMm??50;
+ $("profileDensity").value=p?1000/p.spacingMm:60;
+ $("profileBrightness").value=p?.masterBrightness??20;
+ $("profileRadius").value=p?.mainRadiusMm??"";
+ refreshSpacing();
+}
+function refreshSpacing(){
+ const density=Number($("profileDensity").value);
+ $("profileSpacing").textContent=density>0&&Number.isFinite(density)?(1000/density).toFixed(3)+" mm":"—";
+}
+$("profileDensity").addEventListener("input",refreshSpacing);
+function refreshManager(id=managedProfileId){
+ managedProfileId=findProfile(id)?id:"";
+ const select=$("manageProfile");
+ select.replaceChildren(option("","New profile"),...profileStore.profiles.map(p=>option(p.id,p.name)));
+ select.value=managedProfileId;
+ const editing=!!managedProfileId;
+ $("duplicateProfile").disabled=!editing;
+ $("deleteProfile").disabled=!editing;
+ $("exportProfile").disabled=!editing;
+ $("exportProfiles").disabled=!profileStore.profiles.length;
+ showProfile(findProfile(managedProfileId)||{...targetArm,name:"",masterBrightness:targetArm.masterBrightness??20,mainRadiusMm:validRadius(Number($("radius").value))?Number($("radius").value):DEFAULT_RADIUS[arm1EditingBackup?1:0]});
+}
+$("manageProfile").onchange=()=>{refreshManager($("manageProfile").value);profileMessage("");};
+function readProfileInputs(id,name){
+ if(["profileCount","profileOffset","profileDensity","profileBrightness"].some(key=>$(key).value===""))throw Error("Enter all profile values.");
+ return normalizeProfile(makeProfile(id,name??$("profileName").value.trim(),
+ Number($("profileCount").value),Number($("profileOffset").value),
+ 1000/Number($("profileDensity").value),Number($("profileBrightness").value),
+ $("profileRadius").value===""?undefined:Number($("profileRadius").value)));
+}
+function ensureUniqueName(profiles,name,except=""){
+ if(profiles.some(p=>p.id!==except&&p.name.toLowerCase()===name.toLowerCase()))throw Error("A profile with that name already exists.");
+}
+function uniqueCopyName(profiles,name){
+ let n=2,candidate=name;
+ while(profiles.some(p=>p.name.toLowerCase()===candidate.toLowerCase())){
+  const suffix=" ("+(n++)+")";
+  candidate=name.slice(0,48-suffix.length)+suffix;
+ }
+ return candidate;
+}
+function refreshTargets(updatedId){
+ if(updatedId){
+  const p=findProfile(updatedId);
+  // Reusable definitions update every explicitly assigned occurrence. File
+  // snapshots and pattern reference geometry are not changed.
+  if(p&&targetArm.id===updatedId)setTarget(profileTarget(p),true);
+  if(p&&arm2Target.id===updatedId)arm2Target=profileTarget(p);
+  if(p&&arm1EditingBackup?.target.id===updatedId)arm1EditingBackup.target=profileTarget(p);
+ }
+ syncProfileUI();renderLEDs();draw();
+}
+function saveManagedProfile(asNew){
+ try{
+  // Validate the actual entered name, then generate a unique copy name if needed.
+  const next=copy(profileStore),id=!asNew&&managedProfileId?managedProfileId:freshId(next.profiles);
+  let p=readProfileInputs(id);
+  if(asNew)p={...p,name:uniqueCopyName(next.profiles,p.name)};
+  ensureUniqueName(next.profiles,p.name,id);
+  const index=next.profiles.findIndex(x=>x.id===id);
+  if(index<0)next.profiles.push(p);else next.profiles[index]=p;
+  persistProfiles(next);
+  refreshTargets(id);refreshManager(id);profileMessage("Saved "+p.name+".");
+ }catch(e){profileMessage(e.message,true);}
+}
+$("saveProfile").onclick=()=>saveManagedProfile(false);
+$("duplicateProfile").onclick=()=>saveManagedProfile(true);
+$("deleteProfile").onclick=()=>{
+ try{
+  const p=findProfile(managedProfileId);if(!p)return;
+  if(!confirm("Delete profile "+p.name+"? Pattern files will not change."))return;
+  const next=copy(profileStore);
+  next.profiles=next.profiles.filter(x=>x.id!==p.id);
+  next.assignments=next.assignments.map(id=>id===p.id?null:id);
+  persistProfiles(next);
+  // Preserve any working geometry as an unassigned snapshot.
+  if(targetArm.id===p.id)setTarget(targetSnapshot(targetArm),true);
+  if(arm2Target.id===p.id)arm2Target=targetSnapshot(arm2Target);
+  if(arm1EditingBackup?.target.id===p.id)arm1EditingBackup.target=targetSnapshot(arm1EditingBackup.target);
+  refreshTargets();refreshManager("");profileMessage("Deleted "+p.name+". Current pattern geometry retained.");
+ }catch(e){profileMessage(e.message,true);}
+};
+function downloadProfiles(value,filename){
+ const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:"application/json"}));
+ const link=document.createElement("a");link.href=url;link.download=filename;
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+$("exportProfile").onclick=()=>{
+ const p=findProfile(managedProfileId);
+ if(p)downloadProfiles(p,(p.name.replace(/[^a-zA-Z0-9_-]+/g,"-")||"led-arm")+"-led-arm-profile.json");
+};
+$("exportProfiles").onclick=()=>downloadProfiles(profileStore.profiles,"spiralight-led-arm-profiles.json");
+function equivalentProfile(a,b){
+ return a.name.toLowerCase()===b.name.toLowerCase()&&a.ledCount===b.ledCount&&
+ Math.abs(a.offsetMm-b.offsetMm)<1e-8&&Math.abs(a.spacingMm-b.spacingMm)<1e-8&&a.masterBrightness===b.masterBrightness&&(b.mainRadiusMm===undefined||a.mainRadiusMm===b.mainRadiusMm);
+}
+function importProfileData(raw){
+ const incoming=Array.isArray(raw)?raw:[raw];
+ if(!incoming.length)throw Error("No LED arm profiles found.");
+ // Validate every record before changing the stored library.
+ const validated=incoming.map(normalizeProfile),next=copy(profileStore);
+ let added=0,skipped=0,renamed=0,enriched=0,last="";
+ const enrichedIds=[];
+ for(let p of validated){
+  if(next.profiles.some(x=>equivalentProfile(x,p))){skipped++;continue;}
+  const older=p.mainRadiusMm!==undefined?next.profiles.find(x=>x.mainRadiusMm===undefined&&equivalentProfile(x,{...p,mainRadiusMm:undefined})):null;
+  if(older){older.mainRadiusMm=p.mainRadiusMm;enriched++;last=older.id;enrichedIds.push(older.id);continue;}
+  const name=uniqueCopyName(next.profiles,p.name);
+  if(name!==p.name){
+   // Repeated imports of a conflicting copy are also deduplicated.
+   const duplicate=next.profiles.find(x=>{
+      const suffix=x.name.match(/ \(\d+\)$/)?.[0];
+      return suffix&&x.name.toLowerCase()===(p.name.slice(0,48-suffix.length)+suffix).toLowerCase()&&
+         equivalentProfile(x,{...p,name:x.name});
+   });
+   if(duplicate){skipped++;continue;}
+   renamed++;
+  }
+  if(!p.id||next.profiles.some(x=>x.id===p.id))p={...p,id:freshId(next.profiles)};
+  p={...p,name};next.profiles.push(p);added++;last=p.id;
+ }
+ persistProfiles(next);
+ if(enrichedIds.length)for(const id of enrichedIds)refreshTargets(id);else refreshTargets();
+ refreshManager(last||managedProfileId);
+ return {added,skipped,renamed,enriched};
+}
+$("importProfiles").onclick=()=>$("profileFile").click();
+$("profileFile").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  if(file.size>262144)throw Error("Profile file exceeds 256 KiB.");
+  const r=importProfileData(JSON.parse(await file.text()));
+  profileMessage("Imported "+r.added+"; "+r.skipped+" already present"+(r.enriched?"; "+r.enriched+" profile radius(es) added":"")+(r.renamed?"; "+r.renamed+" renamed to avoid overwriting": "")+".");
+ }catch(err){profileMessage("Cannot import profiles: "+err.message,true);}
+ finally{e.target.value="";}
 };
 $("convertGeometry").onclick=()=>{
  try{
@@ -226,6 +1025,61 @@ function previewColor(hex){
  }
  return "#"+rgb.map(v=>Math.round((v+(1-v)*high)*255).toString(16).padStart(2,"0")).join("");
 }
+function drawLEDPath(ctx,led,S,R,symmetric,events,pointAt){
+ const petals=symmetric&&S>0?S:0;
+ const points=Math.max(2000,Math.min(12000,Math.ceil(Math.max(R,Math.abs(symmetric?R-S:R+S))*100)));
+ const {effects,timeline,boundaries}=previewEffectIntervals(events,led.index,petals);
+ const runs=[],contrastCache=new Map();
+        for(let i=1;i<boundaries.length;i++) {
+            const start=boundaries[i-1],end=boundaries[i];
+            const state=previewEffectAt(led,effects,(start+end)/2,petals,timeline);
+            // Subdivide gradients for continuous-looking color/brightness, but keep
+            // solid portions as merged paths. Include narrow gradient intervals.
+            const n=(state.gradient||state.pulse||state.fade)?Math.max(12,Math.ceil(points*(end-start)/PREVIEW_PPM)):1;
+            for(let j=0;j<n;j++) {
+                const lo=start+(end-start)*j/n,hi=start+(end-start)*(j+1)/n;
+                const v=n===1?state:previewEffectAt(led,effects,(lo+hi)/2,petals,timeline);
+                const color=v.color.toLowerCase(),brightness=Math.round(v.brightness*10)/10;
+                const previous=runs[runs.length-1];
+                if(previous&&previous.color===color&&previous.brightness===brightness)previous.end=hi;
+                else runs.push({start:lo,end:hi,color,brightness});
+            }
+        }
+        for(const run of runs) {
+            if(run.brightness<=0 || run.color==="#000000") continue;
+            if(!contrastCache.has(run.color)) contrastCache.set(run.color,previewColor(run.color));
+            ctx.strokeStyle=contrastCache.get(run.color);
+            ctx.globalAlpha=previewOpacity(run.brightness);
+            ctx.beginPath();
+            ctx.moveTo(...pointAt(run.start/PREVIEW_PPM));
+            const steps=Math.max(1,Math.ceil(points*(run.end-run.start)/PREVIEW_PPM));
+            for(let i=1;i<=steps;i++) ctx.lineTo(...pointAt((run.start+(run.end-run.start)*i/steps)/PREVIEW_PPM));
+            ctx.stroke();
+        }
+ ctx.globalAlpha=1;
+}
+function syncPinnedPreview(){
+ if($("pinnedPreview").hidden)return;
+ const canvas=$("pinnedCanvas"),ctx=canvas.getContext("2d");
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ const source=$(pinnedPreviewMode==="composition"?"compositionPreview":"preview");
+ // Copy the rendered preview without adding brightness or changing effects.
+ ctx.drawImage(source,0,0);
+}
+function setPreviewPinned(pinned){
+ if(pinned)pinnedPreviewMode=previewMode;
+ $("pinnedPreview").hidden=!pinned;syncPreviewMode();
+ document.documentElement.style.scrollPaddingTop=pinned&&matchMedia("(max-width:1449px)").matches?"calc(min(64vw,330px,36vh) + 60px)":"";
+ $("pinPreview").setAttribute("aria-pressed",String(pinned));
+ $("pinPreview").textContent=pinned?"Unpin preview":"Pin preview";
+ syncPinnedPreview();
+}
+$("pinPreview").onclick=()=>setPreviewPinned($("pinnedPreview").hidden);
+$("unpinPreview").onclick=()=>setPreviewPinned(false);
+$("expandPreview").onclick=()=>{
+ const mode=pinnedPreviewMode;setPreviewPinned(false);selectPreviewMode(mode);
+ $(mode==="composition"?"compositionPreview":"preview").scrollIntoView({block:"start"});
+};
 function validRatio(mode,s,r){
   return Number.isInteger(s)&&s>=0&&s<=100&&Number.isInteger(r)&&r>=1&&r<=100&&(s!==0||(mode==="symmetry"&&r===1));
  }
@@ -237,34 +1091,33 @@ function validRatio(mode,s,r){
   if(zero)r.value="1";
   r.disabled=zero;
   document.querySelectorAll('button[data-field="r"]').forEach(b=>b.disabled=zero);
+  $("effectRepeat").disabled=!symmetry||zero;if($("effectRepeat").disabled)$("effectRepeat").checked=false;
   
  }
  function draw(){
   syncZeroSymmetry();
- updateSuggestedName();updateGeometryStatus();
- const s=Number($("s").value),r=Number($("r").value),radius=Number($("radius").value),exposure=Number($("exposure").value),startAngle=Number($("startAngle").value)*Math.PI/180;
- $("mainPeriod").textContent=exposure>0&&r>0?(60*r/exposure).toFixed(2)+" RPM":"—";
- $("ledPeriod").textContent=exposure>0&&$("s").value!==""&&validRatio($("mode").value,s,r)?(60*s/exposure).toFixed(2)+" RPM":"—";
+ updateSuggestedName();updateGeometryStatus();updateEffectStatus();
+ const s=Number($("s").value),r=Number($("r").value),radius=Number($("radius").value),exposure=Number($("exposure").value);
+ const mainRPM=exposure>0&&Number.isInteger(r)&&r>0?60*r/exposure:NaN;
+ $("mainPeriod").textContent=Number.isFinite(mainRPM)?mainRPM.toFixed(2)+" RPM":"—";
+ $("ledPeriod").textContent=Number.isFinite(mainRPM)&&$("s").value!==""&&validRatio($("mode").value,s,r)?(mainRPM*s/r).toFixed(2)+" RPM":"—";
  const canvas=$("preview"),ctx=canvas.getContext("2d");ctx.clearRect(0,0,600,600);
- if($("s").value===""||!validRatio($("mode").value,s,r)||!Number.isFinite(radius)||radius<=0||!leds.length||hardwareIssue(leds,targetArm)){drawComposition();return;}
- const maxD=OFFSET+(LED_COUNT-1)*SPACING;
- const scale=270/(radius+maxD),symmetry=$("mode").value==="symmetry";
+ if($("s").value===""||!validRatio($("mode").value,s,r)||!validRadius(radius)||!leds.length||hardwareIssue(leds,targetArm)){drawComposition();return;}
+ const symmetry=$("mode").value==="symmetry";
  leds.forEach(led=>{
-  const d=OFFSET+(led.index-1)*SPACING;
-  ctx.beginPath();
-  for(let i=0;i<=2000;i++){
-   const t=i/2000,xAngle=2*Math.PI*r*t+(s===0?startAngle:0),yAngle=2*Math.PI*s*t;
-   const direction=preservedDirection==="ccw"?-1:1;
-   const angle=(symmetry?xAngle-direction*yAngle:xAngle+direction*yAngle)+(s===0?0:startAngle);
-   // Camera-facing preview: mirror horizontal mathematical coordinates.
-    const x=300+(radius*Math.sin(xAngle)+d*Math.sin(angle))*scale;
-   const y=300-(radius*Math.cos(xAngle)+d*Math.cos(angle))*scale;
-   if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-  }
-  ctx.strokeStyle=previewColor(led.color);ctx.globalAlpha=previewOpacity(led.brightness);ctx.lineWidth=2;ctx.stroke();
+  if(hiddenPreviewLEDs.has(led))return;
+  drawLEDPath(ctx,led,s,r,symmetry,preservedEvents,editorPath(led));
  });
  ctx.globalAlpha=1;
  drawComposition();
+}
+function editorPath(led){
+ const m={symmetry:Number($("s").value),revolutions:Number($("r").value),mode:$("mode").value,direction:preservedDirection,offsetAngleDeg:Number($("startAngle").value)};
+ const radius=Number($("radius").value),armIndex=arm1EditingBackup?1:0;
+ const d=OFFSET+(led.index-1)*SPACING,scale=270/(radius+OFFSET+(LED_COUNT-1)*SPACING);
+ let rotation=0;
+ try{rotation=currentTimingPlan().arms[armIndex].rotation;}catch(_){}
+ return pathForArm(m,armIndex,rotation,radius,d,scale);
 }
 function pattern(){
  return {schemaVersion:1,name:$("name").value.trim(),mode:$("mode").value,
@@ -279,7 +1132,7 @@ function validate(p,target=null){
  if(!["symmetry","constant"].includes(p.mode))throw Error("Invalid pattern mode");
  if(!validRatio(p.mode,p.symmetry,p.revolutions))throw Error("Invalid S/R values");
  if(!Number.isFinite(p.mainRadiusMm)||p.mainRadiusMm<1||p.mainRadiusMm>2000)throw Error("Invalid radius");
- if(!Number.isFinite(p.exposureSeconds)||p.exposureSeconds<0.1||p.exposureSeconds>3600)throw Error("Invalid exposure");
+ if(!Number.isFinite(p.exposureSeconds)||p.exposureSeconds<0.1||p.exposureSeconds>3600)throw Error("Invalid pattern duration");
  if(!validGeometry(p.ledArm))throw Error("Invalid reference arm geometry");
  if(!Array.isArray(p.leds)||p.leds.length<1||p.leds.length>p.ledArm.ledCount)throw Error("Invalid LED count");
  const used=new Set();
@@ -299,43 +1152,246 @@ function convertV2(p){
  if(!["cw","ccw"].includes(m.direction)||!Number.isFinite(m.offsetAngleDeg)||Math.abs(m.offsetAngleDeg)>360)throw Error("Invalid offset or direction");
  if(!validGeometry(a))throw Error("Invalid reference LED arm");
  const legacy={schemaVersion:1,name:p.name,mode:m.mode,symmetry:m.symmetry,revolutions:m.revolutions,mainRadiusMm:p.designRadiusMm,exposureSeconds:p.exposureSeconds===undefined?Number($("exposure").value):p.exposureSeconds,ledArm:referenceOf(a),leds:p.leds};
- validate(legacy);
+ validate(legacy);validateImportedEvents(p.events,p.leds);
  return legacy;
 }
 function exportV2(){
- const p=pattern();validate(p,targetArm);
+ const p=pattern();validate(p,targetArm);validateImportedEvents(preservedEvents,p.leds);
  return {schemaVersion:2,type:"pattern",name:p.name,designRadiusMm:p.mainRadiusMm,exposureSeconds:p.exposureSeconds,referenceLedArm:{...p.ledArm},motion:{mode:p.mode,symmetry:p.symmetry,revolutions:p.revolutions,direction:preservedDirection,offsetAngleDeg:Number($("startAngle").value)},leds:p.leds,events:JSON.parse(JSON.stringify(preservedEvents))};
 }
-function load(p){
+function load(p,redraw=true){
  validate(p);
+ if(brushStroke)finishBrushStroke(true);
  referenceArm=referenceOf(p.ledArm);
  $("name").value=p.name;$("mode").value=p.mode;$("s").value=p.symmetry;$("r").value=p.revolutions;
  $("radius").value=p.mainRadiusMm;$("exposure").value=p.exposureSeconds;
  nextLedLabel=1;
  leds=p.leds.map(l=>({index:l.index,color:l.color,brightness:l.brightness,labelId:nextLedLabel++}));
- preservedEvents=[];preservedOffset=0;preservedDirection="cw";$("startAngle").value=0;
- renderLEDs();draw();
+ preservedEvents=[];selectedEffect=null;creatingEffect=true;timelineUiKey="";preservedOffset=0;preservedDirection="cw";$("startAngle").value=0;
+ renderLEDs();if(redraw)draw();
 }
+const brushGroups=new WeakMap();
+const brushCanvas=$("preview");
+const brushSamples=2000;
+let brushStroke=null;
+let suppressBrushClick=false;
+let brushFrame=0;
+
+function brushPoint(event,rect){
+ return [(event.clientX-rect.left)*600/rect.width,(event.clientY-rect.top)*600/rect.height];
+}
+function brushDistanceSquared(x,y,from,to){
+ const dx=to[0]-from[0],dy=to[1]-from[1];
+ const length=dx*dx+dy*dy;
+ const u=length?Math.max(0,Math.min(1,((x-from[0])*dx+(y-from[1])*dy)/length)):0;
+ return (x-from[0]-u*dx)**2+(y-from[1]-u*dy)**2;
+}
+function brushEvents(stroke){
+ const events=[];
+ for(const path of stroke.paths){
+  for(let i=0;i<brushSamples;){
+   if(!path.hit[i]){i++;continue;}
+   const start=i;
+   while(i<brushSamples&&path.hit[i])i++;
+   events.push({kind:EFFECT_KIND,ledIndex:path.index,position:(start+i)/(2*brushSamples),
+    width:(i-start)/brushSamples,repeat:false,color:stroke.color,brightness:stroke.brightness,fade:0});
+  }
+ }
+ return events;
+}
+function renderBrushStroke(){
+ brushFrame=0;
+ if(!brushStroke)return;
+ preservedEvents=preservedEvents.filter(event=>brushGroups.get(event)!==brushStroke.group);
+ const events=brushEvents(brushStroke);
+ for(const event of events)brushGroups.set(event,brushStroke.group);
+ preservedEvents.push(...events);
+ draw();
+}
+function extendBrushStroke(point){
+ const stroke=brushStroke,from=stroke.previous;
+ for(const path of stroke.paths){
+  for(let i=0;i<brushSamples;i++){
+   if(!path.hit[i]&&brushDistanceSquared(path.x[i],path.y[i],from,point)<=stroke.radiusSquared)
+    path.hit[i]=1;
+  }
+ }
+ stroke.previous=point;
+ if(!brushFrame)brushFrame=requestAnimationFrame(renderBrushStroke);
+}
+function finishBrushStroke(cancelled){
+ if(!brushStroke)return;
+ if(brushFrame)cancelAnimationFrame(brushFrame);
+ if(cancelled){
+  brushFrame=0;
+  preservedEvents=preservedEvents.filter(event=>brushGroups.get(event)!==brushStroke.group);
+  draw();
+ }else renderBrushStroke();
+ const group=brushStroke.group;
+ const count=new Set(preservedEvents.filter(event=>brushGroups.get(event)===group).map(event=>event.ledIndex)).size;
+ brushStroke=null;
+ $("brushStatus").textContent=cancelled?"Stroke cancelled.":count?"Painted "+count+" LED path(s).":"No visible path touched.";
+ refreshEffectUI();
+}
+$("brushMode").onchange=()=>{
+ const enabled=$("brushMode").checked;
+ suppressBrushClick=false;
+ $("brushControls").hidden=!enabled;
+ $("brushStatus").hidden=!enabled;
+ $("brushStatus").textContent="Swipe across visible LED paths.";
+ brushCanvas.classList.toggle("brush-active",enabled);
+};
+brushCanvas.addEventListener("pointerdown",event=>{
+ if(!$("brushMode").checked||brushStroke||event.button!==0)return;
+ const S=Number($("s").value),R=Number($("r").value),radius=Number($("radius").value);
+ if($("s").value===""||!validRatio($("mode").value,S,R)||!Number.isFinite(radius)||radius<=0||hardwareIssue(leds,targetArm))return;
+ const rect=brushCanvas.getBoundingClientRect();
+ const point=brushPoint(event,rect);
+ const paths=leds.filter(led=>!hiddenPreviewLEDs.has(led)).map(led=>{
+  const x=new Float32Array(brushSamples),y=new Float32Array(brushSamples);
+  const pointAt=editorPath(led);
+  for(let i=0;i<brushSamples;i++){[x[i],y[i]]=pointAt((i+0.5)/brushSamples);}
+  return {index:led.index,x,y,hit:new Uint8Array(brushSamples)};
+ });
+ const width=Math.max(8,Math.min(100,Number($("brushWidth").value)||24));
+ const brightness=$("brushBrightness").valueAsNumber;
+ suppressBrushClick=true;
+ brushStroke={pointer:event.pointerId,group:{},previous:point,paths,
+  radiusSquared:(width*300/rect.width)**2,color:$("brushColor").value,
+  brightness:Number.isFinite(brightness)?Math.max(0,Math.min(100,Math.round(brightness))):40};
+ brushCanvas.setPointerCapture(event.pointerId);
+ extendBrushStroke(point);
+});
+brushCanvas.addEventListener("pointermove",event=>{
+ if(brushStroke?.pointer===event.pointerId)extendBrushStroke(brushPoint(event,brushCanvas.getBoundingClientRect()));
+});
+brushCanvas.addEventListener("pointerup",event=>{
+ if(brushStroke?.pointer!==event.pointerId)return;
+ extendBrushStroke(brushPoint(event,brushCanvas.getBoundingClientRect()));
+ finishBrushStroke(false);
+});
+for(const type of ["pointercancel","lostpointercapture"]){
+ brushCanvas.addEventListener(type,event=>{
+  if(brushStroke?.pointer===event.pointerId)finishBrushStroke(true);
+ });
+}
+
+$("preview").addEventListener("click",ev=>{
+ if($("brushMode").checked||suppressBrushClick){suppressBrushClick=false;return;}
+ const led=effectTarget();if(!led)return;
+ if(hiddenPreviewLEDs.has(led)){$("effectStatus").textContent=" Show the selected LED in the preview before tapping its path.";return;}
+ const rect=$("preview").getBoundingClientRect(),px=(ev.clientX-rect.left)*600/rect.width,py=(ev.clientY-rect.top)*600/rect.height;
+ const S=Number($("s").value),R=Number($("r").value),radius=Number($("radius").value),start=Number($("startAngle").value)*Math.PI/180;
+ if($("s").value===""||!validRatio($("mode").value,S,R)||!Number.isFinite(radius)||radius<=0||hardwareIssue(leds,targetArm))return;
+ const symmetry=$("mode").value==="symmetry",pointAt=editorPath(led);
+ let best=Infinity,position=0;
+ for(let i=0;i<=2000;i++){const t=i/2000,[x,y]=pointAt(t);
+ const dx=x-px,dy=y-py;
+ const dist=dx*dx+dy*dy;if(dist<best){best=dist;position=t;}}
+ if(best>324){$("effectStatus").textContent=" Tap closer to the selected LED path.";return;}
+ if(selectedEffect&&!creatingEffect){selectedEffect.position=Number(position.toFixed(6));draw();refreshEffectUI(led.index);return;}
+ const SCount=Math.max(1,S);selectedEffect={kind:EFFECT_KIND,ledIndex:led.index,position:Number(position.toFixed(6)),width:Number($("effectWidth").value)/1000/SCount,repeat:$("effectRepeat").checked&&symmetry&&S>0,color:$("effectColor").value,brightness:Number($("effectBrightness").value),fade:Number($("effectFade").value)};
+ applyGradientSettings(selectedEffect);
+ preservedEvents.push(selectedEffect);creatingEffect=false;draw();refreshEffectUI(led.index);
+});
+$("newEffect").onclick=()=>{creatingEffect=true;selectedEffect=null;refreshEffectUI();};
+$("effectSelect").addEventListener("change",()=>{const i=$("effectSelect").value;if(i==="new"){creatingEffect=true;selectedEffect=null;}else{selectedEffect=effects()[Number(i)]||null;creatingEffect=false;}refreshEffectUI(selectedEffect?.ledIndex??null);});
+$("undoEffect").onclick=()=>{
+ for(let i=preservedEvents.length-1;i>=0;i--){
+  const event=preservedEvents[i];
+  if(!isPathEffect(event))continue;
+  const group=brushGroups.get(event);
+  preservedEvents=preservedEvents.filter(candidate=>candidate!==event&&(!group||brushGroups.get(candidate)!==group));
+  if(!preservedEvents.includes(selectedEffect)){selectedEffect=null;creatingEffect=true;}
+  break;
+ }
+ draw();refreshEffectUI();
+};
+$("clearEffects").onclick=()=>{preservedEvents=preservedEvents.filter(e=>!isPathEffect(e));selectedEffect=null;creatingEffect=true;draw();refreshEffectUI();};
+for(const id of ["effectPosition","effectWidth","effectRepeat"])$(id).addEventListener("input",updateSelectedEffect);
+$("effectMinus").dataset.effectSlider="effectPosition";
+$("effectMinus").dataset.step="-1";
+$("effectPlus").dataset.effectSlider="effectPosition";
+$("effectPlus").dataset.step="1";
+for(const button of document.querySelectorAll("[data-effect-slider]")){
+ button.onclick=()=>{
+  const input=$(button.dataset.effectSlider);
+  input.value=String(Math.min(Number(input.max),Math.max(Number(input.min),Number(input.value)+Number(button.dataset.step))));
+  input.dispatchEvent(new Event("input"));
+ };
+}
+$("effectLed").addEventListener("change",()=>{
+ const index=Number($("effectLed").value);
+ if(!creatingEffect&&selectedEffect&&leds.some(led=>led.index===index)){
+  selectedEffect.ledIndex=index;
+  draw();
+  refreshEffectUI(index);
+ }else{
+  showEffectBrightness(effectTarget()?.brightness??0);
+  $("effectAdjustStatus").textContent="Tap the selected LED path to create a new effect.";
+ }
+});
+function applyGradientSettings(effect){
+ effect.kind=$("effectType").value;
+ for(const key of ["flashCount","flashDuty","middleColor","middlePosition"])delete effect[key];
+ if(effect.kind==="visual-path-flash"){
+  effect.flashCount=Math.max(1,Math.min(12,Math.round(Number($("flashCount").value)||3)));
+  effect.flashDuty=Math.max(5,Math.min(95,Math.round(Number($("flashDuty").value)||50)));
+ }
+ if(effect.kind===GRADIENT_KIND&&$("middleStop").checked){
+  effect.middleColor=$("middleColor").value;
+  effect.middlePosition=Number($("middlePosition").value);
+ }
+ if(effect.kind===GRADIENT_KIND){
+  effect.endColor=$("effectEndColor").value;
+  effect.endBrightness=Number($("effectEndBrightness").value);
+  delete effect.returnToBase;
+ }else{
+  delete effect.endColor;
+  delete effect.endBrightness;
+  delete effect.returnToBase;
+ }
+}
+for(const id of ["effectType","effectEndColor","effectEndBrightness","flashCount","flashDuty","middleStop","middleColor","middlePosition"]){
+ $(id).addEventListener("input",()=>{
+  if(id==="effectType"&&$("effectType").value==="visual-path-pulse"&&effectTarget()){
+   showEffectBrightness(100);
+   if(selectedEffect)selectedEffect.brightness=100;
+  }
+  showGradientControls();
+  if(selectedEffect){applyGradientSettings(selectedEffect);draw();}
+ });
+}
+$("effectColor").addEventListener("input",()=>{updateMiddleReadout();if(selectedEffect){selectedEffect.color=$("effectColor").value;draw();}});
+$("effectFade").addEventListener("input",()=>{
+ $("effectFadeValue").textContent=$("effectFade").value+"%";
+ if(selectedEffect){selectedEffect.fade=Number($("effectFade").value);draw();}
+});
+$("effectBrightness").addEventListener("input",()=>{$("effectBrightnessValue").textContent=$("effectBrightness").value+"%";updateMiddleReadout();if(selectedEffect){selectedEffect.brightness=Number($("effectBrightness").value);draw();}});
 $("add").onclick=()=>{if(leds.length>=Math.min(MAX_ACTIVE,LED_COUNT))return;const used=new Set(leds.map(l=>l.index));let i=1;while(used.has(i))i++;leds.unshift({index:i,color:"#ffffff",brightness:40,labelId:nextLedLabel++});renderLEDs();draw();};
 document.querySelectorAll("button[data-field][data-delta]").forEach(button=>{
  button.onclick=()=>{
   const input=$(button.dataset.field);
   const min=Number(input.min),max=Number(input.max),delta=Number(button.dataset.delta);
-  const current=Number(input.value);
-  const next=Math.min(max,Math.max(min,(Number.isFinite(current)?current:min)+delta));
-  input.value=String(Math.round(next*10)/10);
-  draw();
+  const current=input.value===""?NaN:Number(input.value);
+  const isRadius=["radius","arm2Radius","profileRadius"].includes(input.id||button.dataset.field);
+  const isRotation=rotationFields.includes(button.dataset.field);
+  const fallback=isRadius?DEFAULT_RADIUS[button.dataset.field==="arm2Radius"||arm1EditingBackup?1:0]:min;
+  const next=Math.min(max,Math.max(min,(Number.isFinite(current)?current:fallback)+delta));
+  input.value=String(isRadius||isRotation?Math.round(next*1e6)/1e6:Math.round(next*10)/10);
+  if(button.dataset.field==="profileRadius")return;
+  if(button.dataset.field==="arm2Radius"){refreshRadiusUI();drawComposition();}else draw();
  };
 });
-for(const id of ["mode","s","r","radius","exposure","startAngle"])$(id).addEventListener("input",draw);
-$("reset").onclick=()=>{if(!confirm("Start a new pattern? Unsaved changes will be lost."))return;load({schemaVersion:1,name:"New Pattern",mode:"symmetry",symmetry:5,revolutions:3,mainRadiusMm:380,exposureSeconds:20,ledArm:referenceOf(targetArm),leds:[{index:1,color:"#ff0000",brightness:40}]});message("New pattern ready");};
+for(const id of ["mode","s","r","radius","exposure","compositionDuration","startAngle","name"])$(id).addEventListener("input",()=>{draw();if(["mode","s","r"].includes(id))refreshEffectUI();});
+$("reset").onclick=()=>{if(!confirm("Start a new pattern? Unsaved changes will be lost."))return;load({schemaVersion:1,name:"New Pattern",mode:"symmetry",symmetry:5,revolutions:3,mainRadiusMm:validRadius(Number($("radius").value))?Number($("radius").value):assignedRadius(targetArm)??DEFAULT_RADIUS[arm1EditingBackup?1:0],exposureSeconds:hasSecondPattern()?Number($("exposure").value):20,ledArm:referenceOf(targetArm),leds:[{index:1,color:"#ff0000",brightness:40}]});message("New pattern ready");};
 $("exportV2").onclick=()=>{
  try{
   const p=exportV2(),blob=new Blob([JSON.stringify(p,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download=(p.name.replace(/[^a-zA-Z0-9_-]+/g,"-").slice(0,48)||"pattern")+"-pat-v2.json";
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  message(p.events.length?"Version 2 exported; advanced events preserved but not validated against edited LED assignments.":"Version 2 pattern export requested. Basic patterns are supported by MKS v0.1.10.");
+  message("Version 2 pattern export requested"+(p.events.length?" — "+p.events.length+" validated events.":"."));
  }catch(e){message(e.message,true);}
 };
 $("importButton").onclick=()=>$("importFile").click();
@@ -344,129 +1400,130 @@ $("importFile").onchange=async e=>{
  try{if(file.size>262144)throw Error("File exceeds 256 KiB");
   const p=JSON.parse(await file.text());
   if(p.schemaVersion===2){
-   const converted=convertV2(p);load(converted);
-   preservedEvents=JSON.parse(JSON.stringify(p.events));preservedOffset=p.motion.offsetAngleDeg;$("startAngle").value=preservedOffset;preservedDirection=p.motion.direction;draw();
-   message((hardwareIssue(leds,targetArm)||"Version 2 pattern opened.")+(preservedEvents.length?" Advanced events preserved but not shown in preview.":""),!!hardwareIssue(leds,targetArm));
+   const converted=convertV2(p);load(converted,false);
+   preservedEvents=JSON.parse(JSON.stringify(p.events));preservedOffset=p.motion.offsetAngleDeg;$("startAngle").value=preservedOffset;preservedDirection=p.motion.direction;refreshEffectUI();draw();
+   message((hardwareIssue(leds,targetArm)||"Version 2 pattern opened.")+(preservedEvents.length?" "+preservedEvents.length+" effects loaded.":""),!!hardwareIssue(leds,targetArm));
   }else{load(p);message("Version 1 pattern opened.");}}
  catch(err){message("Cannot open pattern: "+err.message,true);}
  finally{e.target.value="";}
 };
 function drawComposition(){
- const canvas=$("compositionPreview"),ctx=canvas.getContext("2d");
+ syncCompositionUI();syncTimelineControls();
+ const timing=syncRotationTiming(),canvas=$("compositionPreview"),ctx=canvas.getContext("2d");
  ctx.clearRect(0,0,600,600);
- const radius=arm1EditingBackup?arm1EditingBackup.pattern.designRadiusMm:Number($("radius").value),radius2=arm1EditingBackup?Number($("radius").value):Number($("arm2Radius").value),rev=arm1EditingBackup?arm1EditingBackup.pattern.motion.revolutions:Number($("r").value);
- if(!Number.isFinite(radius)||radius<=0||radius>2000||!Number.isInteger(rev)||rev<1){$("exportComposition").disabled=true;return;}
- let arm1;try{arm1=exportV2();}catch(e){$("exportComposition").disabled=true;$("compositionRPM").textContent="—";$("compositionTiming").textContent="";return;}
- const patterns=[arm1EditingBackup?arm1EditingBackup.pattern:arm1,arm1EditingBackup?arm1:arm2Pattern].filter(Boolean);
- const targets=[arm1EditingBackup?arm1EditingBackup.target:targetArm,arm1EditingBackup?targetArm:arm2Target];
- const compatible=patterns.every((p,i)=>!hardwareIssue(p.leds,targets[i]))&&(!arm2Pattern||(Number.isFinite(radius2)&&radius2>=1&&radius2<=2000));
- $("exportComposition").disabled=!compatible||!!arm1EditingBackup;
- if(!compatible){$("arm2Status").textContent="Composition incompatible: check target hardware and radius.";$("compositionRPM").textContent="—";$("compositionTiming").textContent="";return;}
- if(arm2Pattern&&!arm1EditingBackup)$("arm2Status").textContent="Loaded: "+arm2Pattern.name+" ("+arm2Pattern.motion.revolutions+" main revolutions) · "+(sameGeometry(arm2Pattern.referenceLedArm,arm2Target)?"Matching geometry":"Compatible — different geometry");
- const totalRev=Math.max(...patterns.map(p=>p.motion.revolutions)),exposure=arm1EditingBackup?arm1EditingBackup.exposure:Number($("exposure").value);
- $("compositionRPM").textContent=exposure>0?(60*totalRev/exposure).toFixed(2)+" RPM":"—";
- $("compositionTiming").textContent=exposure>0?patterns.map((p,i)=>"Arm "+(i+1)+": "+(exposure*p.motion.revolutions/totalRev).toFixed(2)+" s drawing, then LEDs off").join(" · "):"";
- const reach=Math.max(...patterns.map((p,i)=>(i===0?radius:radius2)+targets[i].offsetMm+(targets[i].ledCount-1)*targets[i].spacingMm));
- const scale=270/reach;
- patterns.forEach((p,armIndex)=>{
-  const m=p.motion,a=targets[armIndex],phase=armIndex*Math.PI,armRadius=armIndex===0?radius:radius2;
-  p.leds.forEach(led=>{
-   const d=a.offsetMm+(led.index-1)*a.spacingMm;
-   ctx.beginPath();
-   for(let i=0;i<=2000;i++){
-    const t=i/2000,mainAngle=2*Math.PI*m.revolutions*t,x=mainAngle+phase+(m.symmetry===0?m.offsetAngleDeg*Math.PI/180:0),y=2*Math.PI*m.symmetry*t;
-    const direction=m.direction==="ccw"?-1:1;
-    const angle=m.symmetry===0?x:(m.mode==="symmetry"?mainAngle-direction*y:mainAngle+direction*y)+m.offsetAngleDeg*Math.PI/180;
-    const px=300+(armRadius*Math.sin(x)+d*Math.sin(angle))*scale;
-    const py=300-(armRadius*Math.cos(x)+d*Math.cos(angle))*scale;
-    if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+ $("exportComposition").disabled=true;
+ $("compositionDurationReadout").textContent=timing?timing.exposure.toFixed(2)+" s":"—";
+ $("compositionRPM").textContent=timing?timing.mainRPM.toFixed(2)+" RPM":"—";
+ $("compositionTiming").textContent=timing?"Main Arm travel: "+timing.shared+" revolutions\n"+timing.arms.map((w,i)=>(i===0?"Primary":"Secondary")+": "+w.duration.toFixed(2)+" s illuminated").join("\n"):"";
+ $("compositionPreviewStatus").textContent="";
+ try{
+  if(!timing)throw Error($("rotationIssue").textContent||"Check the composition duration and pattern rotation.");
+  const active=exportV2();
+  const patterns=arm1EditingBackup?[arm1EditingBackup.pattern,active]:[active,...(arm2Pattern?[arm2Pattern]:[])];
+  const targets=arm1EditingBackup?[arm1EditingBackup.target,targetArm]:[targetArm,arm2Target];
+  const radii=arm1EditingBackup?[arm1EditingBackup.pattern.designRadiusMm,Number($("radius").value)]:[Number($("radius").value),Number($("arm2Radius").value)];
+  for(let i=0;i<patterns.length;i++){
+   if(!validRadius(radii[i]))throw Error((i===0?"Primary":"Secondary")+" Main Arm radius is invalid.");
+   const issue=hardwareIssue(patterns[i].leds,targets[i]);if(issue)throw Error((i===0?"Primary":"Secondary")+": "+issue);
+  }
+  $("exportComposition").disabled=!!arm1EditingBackup;
+  const reach=Math.max(...patterns.map((p,i)=>radii[i]+targets[i].offsetMm+(targets[i].ledCount-1)*targets[i].spacingMm));
+  const scale=270/reach;
+  patterns.forEach((p,i)=>{
+   const m=p.motion,a=targets[i];
+   for(const led of p.leds){
+    const d=a.offsetMm+(led.index-1)*a.spacingMm;
+    drawLEDPath(ctx,led,m.symmetry,m.revolutions,m.mode==="symmetry",p.events,pathForArm(m,i,timing.arms[i].rotation,radii[i],d,scale));
    }
-   ctx.strokeStyle=previewColor(led.color);ctx.globalAlpha=previewOpacity(led.brightness);ctx.lineWidth=2;ctx.stroke();
   });
- });
- ctx.globalAlpha=1;
+ }catch(e){$("compositionPreviewStatus").textContent=e.message;}
+ finally{ctx.globalAlpha=1;syncPinnedPreview();}
 }
-$("arm2Radius").addEventListener("input",drawComposition);
+$("arm2Radius").addEventListener("input",()=>{refreshRadiusUI();drawComposition();});
 function captureEditor(){
- return {pattern:exportV2(),exposure:Number($("exposure").value),target:copy(targetArm)};
+ return {pattern:exportV2(),compositionDuration:$("compositionDuration").value,target:copy(targetArm),starts:readPatternRotations(),hiddenIndices:leds.filter(l=>hiddenPreviewLEDs.has(l)).map(l=>l.index)};
 }
 function restoreEditor(snapshot,radius){
  setTarget(snapshot.target||inferredTarget(snapshot.pattern.referenceLedArm),true);
  const converted=convertV2(snapshot.pattern);
  converted.mainRadiusMm=radius===undefined?snapshot.pattern.designRadiusMm:radius;
- converted.exposureSeconds=snapshot.exposure;
- load(converted);
- preservedEvents=JSON.parse(JSON.stringify(snapshot.pattern.events));
+ load(converted,false);
+ preservedEvents=copy(snapshot.pattern.events);
  preservedOffset=snapshot.pattern.motion.offsetAngleDeg;$("startAngle").value=preservedOffset;
  preservedDirection=snapshot.pattern.motion.direction;
- draw();
+ for(const led of leds)if(snapshot.hiddenIndices?.includes(led.index))hiddenPreviewLEDs.add(led);
+ renderPreviewFilters();refreshEffectUI();draw();
 }
 function setArm2Editing(active){
- $("editArm2").hidden=active;$("applyArm2").hidden=!active;$("cancelArm2").hidden=!active;
- $("chooseArm2").disabled=active;$("clearArm2").disabled=active;$("arm2Profile").disabled=active;
- $("openComposition").disabled=active;$("exportComposition").disabled=active;
- $("editorArmStatus").textContent=active?"Editing LED Arm 2 above. Apply or Cancel to return to Arm 1.":"";
+ syncCompositionUI();$("exportComposition").disabled=active;
 }
 $("editArm2").onclick=()=>{
- if(!arm2Pattern){message("Load an Arm 2 Pattern first.",true);return;}
+ if(arm1EditingBackup)return;
  try{
-  const snapshot=captureEditor();
-  const second={pattern:JSON.parse(JSON.stringify(arm2Pattern)),exposure:snapshot.exposure,target:copy(arm2Target)};
-  const radius2=Number($("arm2Radius").value);
-  if(!Number.isFinite(radius2)||radius2<1||radius2>2000)throw Error("Invalid Arm 2 radius");
+  if(brushStroke)finishBrushStroke(true);
+  const snapshot=captureEditor(),radius2=Number($("arm2Radius").value);
+  if(!validRadius(radius2))throw Error("Invalid secondary Main Arm radius.");
+  const pattern2=arm2Pattern?copy(arm2Pattern):{schemaVersion:2,type:"pattern",name:"Secondary Pattern",designRadiusMm:radius2,exposureSeconds:snapshot.pattern.exposureSeconds,
+   referenceLedArm:referenceOf(arm2Target),motion:{mode:"symmetry",symmetry:5,revolutions:3,direction:"cw",offsetAngleDeg:0},leds:[{index:1,color:"#ff0000",brightness:40}],events:[]};
+  const second={pattern:pattern2,target:copy(arm2Target),hiddenIndices:arm2HiddenIndices};
   arm1EditingBackup=snapshot;
-  restoreEditor(second,radius2);
+  if(!arm2Pattern){$("compositionDuration").value=String(snapshot.pattern.exposureSeconds);writePatternRotations([0,0]);$("rotationOptions").open=false;}
+  restoreEditor(second,radius2);selectPreviewMode("pattern");
   setArm2Editing(true);
-  message("Editing Arm 2. Apply changes to update the Composition.");
+  message("Editing secondary pattern. Apply to keep changes.");
  }catch(e){
   if(arm1EditingBackup){
-   const original=arm1EditingBackup;
-   arm1EditingBackup=null;
-   try{restoreEditor(original);}catch(_){}
+   const original=arm1EditingBackup;arm1EditingBackup=null;
+   $("compositionDuration").value=original.compositionDuration;writePatternRotations(original.starts);try{restoreEditor(original);}catch(_){}
   }
-  setArm2Editing(false);
-  message("Cannot edit Arm 2: "+e.message,true);
+  syncCompositionUI();draw();message("Cannot edit secondary pattern: "+e.message,true);$("arm2Status").textContent="Cannot edit secondary pattern: "+e.message;
  }
 };
 $("applyArm2").onclick=()=>{
  if(!arm1EditingBackup)return;
  try{
-  const edited=exportV2(),arm1=arm1EditingBackup;
+  if(brushStroke)finishBrushStroke(true);
+  const edited=captureEditor(),arm1={...arm1EditingBackup};
   const radius2=Number($("radius").value);
-  if(!Number.isFinite(radius2)||radius2<1||radius2>2000)throw Error("Invalid Arm 2 radius");
-  arm2Pattern=edited;arm2Target=copy(targetArm);$("arm2Profile").value=profileKey(arm2Target);$("arm2Radius").value=radius2;
-  arm1EditingBackup=null;
-  restoreEditor(arm1);setArm2Editing(false);updateGeometryStatus();drawComposition();
-  message("Arm 2 changes applied to Composition. Export to save them.");
- }catch(e){message("Cannot apply Arm 2: "+e.message,true);}
+  if(!validRadius(radius2))throw Error("Invalid secondary Main Arm radius.");
+  // Keep each pattern duration independent; only the secondary draft is committed.
+  // A composition geometry snapshot alone does not change a named profile assignment.
+  if(profileKey(targetArm)!==profileKey(arm2Target))assignProfile(1,findProfile(targetArm.id)?targetArm.id:null);
+  arm2Pattern=edited.pattern;arm2Target=copy(targetArm);arm2HiddenIndices=edited.hiddenIndices;$("arm2Radius").value=radius2;
+  arm1EditingBackup=null;restoreEditor(arm1);setArm2Editing(false);draw();
+  message("Secondary changes applied. Export the composition to save both patterns.");
+ }catch(e){message("Cannot apply secondary changes: "+e.message,true);$("arm2Status").textContent="Cannot apply: "+e.message;}
 };
 $("cancelArm2").onclick=()=>{
  if(!arm1EditingBackup)return;
  const original=arm1EditingBackup;
- arm1EditingBackup=null;
- restoreEditor(original);setArm2Editing(false);drawComposition();
- message("Arm 2 editing canceled; original Composition restored.");
+ if(brushStroke)finishBrushStroke(true);
+ arm1EditingBackup=null;$("compositionDuration").value=original.compositionDuration;writePatternRotations(original.starts);
+ restoreEditor(original);setArm2Editing(false);draw();
+ message("Secondary editing canceled; original composition restored.");
 };
 $("arm2Profile").onchange=()=>{
  const key=$("arm2Profile").value;
- if(key==="reference"){
-  if(!arm2Pattern){message("Load an Arm 2 pattern first.",true);$("arm2Profile").value=profileKey(arm2Target);return;}
-  arm2Target=inferredTarget(arm2Pattern.referenceLedArm);
- }else if(key==="custom"){
-  message("Use Edit Arm 2 to enter custom hardware geometry.");$("arm2Profile").value=profileKey(arm2Target);return;
- }else arm2Target=copy(PROFILES[key]);
- updateGeometryStatus();drawComposition();
+ try{
+  const next=key==="reference"&&arm2Pattern?inferredTarget(arm2Pattern.referenceLedArm):findProfile(key)?profileTarget(findProfile(key)):null;
+  if(!next)throw Error("Select a saved LED arm profile.");
+  assignProfile(1,key==="reference"?null:key);
+  arm2Target=next;applyProfileRadius(next,"arm2Radius");
+  updateGeometryStatus();drawComposition();
+  message(arm2Pattern&&hardwareIssue(arm2Pattern.leds,arm2Target)||"Secondary target updated; reference geometry retained.",!!(arm2Pattern&&hardwareIssue(arm2Pattern.leds,arm2Target)));
+ }catch(e){syncProfileUI();message(e.message,true);}
 };
 $("chooseArm2").onclick=()=>$("arm2File").click();
-$("clearArm2").onclick=()=>{arm2Pattern=null;$("arm2Status").textContent="No second-arm pattern loaded";drawComposition();};
+$("clearArm2").onclick=()=>{if(arm1EditingBackup)return;arm2Pattern=null;arm2HiddenIndices=[];writePatternRotations([0,0]);$("rotationOptions").open=false;draw();};
 $("arm2File").onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
  try{
   if(file.size>262144)throw Error("File exceeds 256 KiB");
   const p=JSON.parse(await file.text());
-  convertV2(p);
-  arm2Pattern=p;$("arm2Radius").value=p.designRadiusMm;if($("arm2Profile").value==="reference")arm2Target=inferredTarget(p.referenceLedArm);updateGeometryStatus();drawComposition();message(hardwareIssue(p.leds,arm2Target)||"Arm 2 pattern loaded.",!!hardwareIssue(p.leds,arm2Target));
- }catch(err){message("Cannot assign Arm 2: "+err.message,true);}
+  const converted=convertV2(p);
+  if(!arm2Pattern){$("compositionDuration").value=$("exposure").value;writePatternRotations([0,0]);}
+  arm2Pattern={...p,exposureSeconds:converted.exposureSeconds};arm2HiddenIndices=[];$("arm2Radius").value=p.designRadiusMm;draw();message(hardwareIssue(p.leds,arm2Target)||"Arm 2 pattern loaded.",!!hardwareIssue(p.leds,arm2Target));
+ }catch(err){message("Cannot assign Arm 2: "+err.message,true);$("arm2Status").textContent="Cannot load secondary pattern: "+err.message;}
  finally{e.target.value="";}
 };
 $("openComposition").onclick=()=>$("compositionFile").click();
@@ -477,44 +1534,52 @@ $("compositionFile").onchange=async e=>{
   const c=JSON.parse(await file.text());
   if(!c||c.schemaVersion!==2||c.type!=="composition")throw Error("Not a version 2 Composition");
   if(typeof c.name!=="string"||!c.name.trim()||c.name.length>48)throw Error("Invalid Composition name");
-  if(!Number.isFinite(c.exposureSeconds)||c.exposureSeconds<0.1||c.exposureSeconds>3600)throw Error("Invalid exposure");
+  if(!Number.isFinite(c.exposureSeconds)||c.exposureSeconds<0.1||c.exposureSeconds>3600)throw Error("Invalid pattern duration");
   if(!Array.isArray(c.arms)||c.arms.length<1||c.arms.length>2||c.arms[0].armId!=="arm1"||(c.arms.length===2&&c.arms[1].armId!=="arm2"))throw Error("Invalid arm assignments");
   const first=c.arms[0],second=c.arms[1]||null;
   for(const arm of c.arms){
    if(!Number.isFinite(arm.mainRadiusMm)||arm.mainRadiusMm<1||arm.mainRadiusMm>2000)throw Error("Invalid arm radius");
-   convertV2(arm.pattern);
+   convertV2({...arm.pattern,exposureSeconds:arm.pattern?.exposureSeconds===undefined?c.exposureSeconds:arm.pattern.exposureSeconds});
    if(arm.targetLedArm!==undefined&&!validTarget(arm.targetLedArm))throw Error("Invalid composition target geometry");
   }
-  const maxRevolutions=Math.max(...c.arms.map(arm=>arm.pattern.motion.revolutions));
-  if(c.mainArmRevolutions!==undefined&&c.mainArmRevolutions!==maxRevolutions)throw Error("Composition revolutions do not match the longest Pattern");
-  const converted=convertV2(first.pattern);
+  const revolutions=c.arms.map(arm=>arm.pattern.motion.revolutions);
+  const angleFormat=c.arms.some(arm=>arm.patternRotationDegrees!==undefined);
+  const rotations=angleFormat?c.arms.map(arm=>arm.patternRotationDegrees===undefined?0:arm.patternRotationDegrees):
+   legacyPatternRotations(revolutions,c.exposureSeconds,c.arms.map(arm=>arm.illuminationStartSeconds===undefined?0:arm.illuminationStartSeconds));
+  const plan=compositionTimingPlan(revolutions,c.exposureSeconds,rotations);
+  if(!second&&rotations[0]!==0&&rotations[0]!==360)throw Error("Pattern rotation applies to two-arm compositions.");
+  const expected=angleFormat?plan.shared:Math.max(...revolutions);
+  if(c.mainArmRevolutions!==undefined&&c.mainArmRevolutions!==expected)throw Error("Composition revolutions do not match pattern travel.");
+  const converted=convertV2({...first.pattern,exposureSeconds:first.pattern.exposureSeconds===undefined?c.exposureSeconds:first.pattern.exposureSeconds});
   converted.mainRadiusMm=first.mainRadiusMm;
-  converted.exposureSeconds=c.exposureSeconds;
   validate(converted);
   setTarget(first.targetLedArm||inferredTarget(first.pattern.referenceLedArm),true);
-  if(second){arm2Target=copy(second.targetLedArm||inferredTarget(second.pattern.referenceLedArm));$("arm2Profile").value=profileKey(arm2Target);}
-  load(converted);
+  if(second){arm2Target=copy(second.targetLedArm||inferredTarget(second.pattern.referenceLedArm));}
+  load(converted,false);
   preservedEvents=JSON.parse(JSON.stringify(first.pattern.events));
   preservedOffset=first.pattern.motion.offsetAngleDeg;$("startAngle").value=preservedOffset;
   preservedDirection=first.pattern.motion.direction;
   $("compositionName").value=c.name;
-  arm2Pattern=second?JSON.parse(JSON.stringify(second.pattern)):null;
+  arm2Pattern=second?{...copy(second.pattern),exposureSeconds:second.pattern.exposureSeconds===undefined?c.exposureSeconds:second.pattern.exposureSeconds}:null;arm2HiddenIndices=[];
+  $("compositionDuration").value=String(c.exposureSeconds);writePatternRotations(rotations);
+  $("rotationOptions").open=rotations.some(n=>n!==0);
   if(second)$("arm2Radius").value=second.mainRadiusMm;
-  else $("arm2Status").textContent="No second-arm pattern loaded";
-  draw();message("Composition loaded: "+c.name);
+  refreshEffectUI();draw();message("Composition loaded: "+c.name);
  }catch(err){message("Cannot open Composition: "+err.message,true);}
  finally{e.target.value="";}
 };
 $("exportComposition").onclick=()=>{
  try{
-  const p1=exportV2(),radius=Number($("radius").value),radius2=Number($("arm2Radius").value),exposure=Number($("exposure").value);
-  if(!Number.isFinite(radius)||radius<1||radius>2000||!Number.isFinite(exposure)||exposure<0.1||exposure>3600)throw Error("Invalid Composition radius or exposure");
+  const p1=exportV2(),radius=Number($("radius").value),radius2=Number($("arm2Radius").value),exposure=compositionDurationSeconds();
+  if(!Number.isFinite(radius)||radius<1||radius>2000||!Number.isFinite(exposure)||exposure<0.1||exposure>3600)throw Error("Invalid Composition radius or pattern duration");
   if(arm2Pattern&&(!Number.isFinite(radius2)||radius2<1||radius2>2000))throw Error("Invalid Arm 2 radius");
   if(arm2Pattern){const issue=hardwareIssue(arm2Pattern.leds,arm2Target);if(issue)throw Error("Arm 2: "+issue);}
   const name=$("compositionName").value.trim();
   if(!name||name.length>48)throw Error("Enter a Composition name");
-  const composition={schemaVersion:2,type:"composition",name,mainArmRevolutions:Math.max(p1.motion.revolutions,arm2Pattern?arm2Pattern.motion.revolutions:0),exposureSeconds:exposure,
-   arms:[{armId:"arm1",mainRadiusMm:radius,targetLedArm:copy(targetArm),pattern:p1},...(arm2Pattern?[{armId:"arm2",mainRadiusMm:radius2,targetLedArm:copy(arm2Target),pattern:arm2Pattern}]:[])]};
+  if(arm1EditingBackup)throw Error("Apply or cancel secondary edits first.");
+  const timing=currentTimingPlan();
+  const composition={schemaVersion:2,type:"composition",name,mainArmRevolutions:timing.shared,exposureSeconds:exposure,illuminationEndSeconds:timing.illuminationEnd,
+   arms:[{armId:"arm1",mainRadiusMm:radius,patternRotationDegrees:timing.arms[0].degrees,illuminationStartSeconds:timing.arms[0].start,targetLedArm:targetSnapshot(targetArm),pattern:p1},...(arm2Pattern?[{armId:"arm2",mainRadiusMm:radius2,patternRotationDegrees:timing.arms[1].degrees,illuminationStartSeconds:timing.arms[1].start,targetLedArm:targetSnapshot(arm2Target),pattern:copy(arm2Pattern)}]:[])]};
   const blob=new Blob([JSON.stringify(composition,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download=(name.replace(/[^a-zA-Z0-9_-]+/g,"-").slice(0,48)||"composition")+"-cmp-v2.json";
@@ -522,7 +1587,7 @@ $("exportComposition").onclick=()=>{
   message("Composition v2 export requested.");
  }catch(err){message("Cannot export Composition: "+err.message,true);}
 };
-const DESIGNER_VERSION="0.7.2";
+const DESIGNER_VERSION="0.7.11";
 $("checkUpdates").onclick=async()=>{
  const status=$("updateStatus"),button=$("checkUpdates");
  button.disabled=true;status.textContent="Checking for updates…";
@@ -548,7 +1613,102 @@ $("checkUpdates").onclick=async()=>{
  }catch(e){status.textContent="Update failed: "+e.message;}
  finally{button.disabled=false;}
 };
-syncProfileUI();renderLEDs();draw();
+let timelineUiKey="";
+function selectedTimelineLed(){return leds.find(l=>String(l.index)===$("timelineLed").value);}
+function selectedTimeline(){const led=selectedTimelineLed();return led&&preservedEvents.find(e=>e.kind===TIMELINE_KIND&&e.ledIndex===led.index);}
+function timelineDefaults(led,count){
+ const palette=[led.color,"#ff9900","#ffff00","#00ff00","#0066ff","#aa00ff"];
+ return Array.from({length:count+1},(_,i)=>({position:i/count,color:palette[Math.round(i*5/count)],brightness:led.brightness}));
+}
+function syncTimelineControls(){
+ const select=$("timelineLed"),old=select.value,ids=leds.map(l=>l.index).join(",");
+ if(select.dataset.ids!==ids){
+  select.replaceChildren(...leds.map(l=>new Option("LED "+l.labelId+" · index "+l.index,String(l.index))));
+  if(leds.some(l=>String(l.index)===old))select.value=old;
+  select.dataset.ids=ids;
+ }
+ const e=selectedTimeline(),led=selectedTimelineLed(),seconds=Number($("exposure").value);
+ const illuminatedSeconds=seconds;
+ $("timelineEnabled").checked=!!e;$("timelineEnabled").disabled=!led;$("timelineControls").hidden=!e;
+ const key=JSON.stringify([led?.index,e?.stops]);
+ $("timelineClose").checked=!!e?.closureFade;$("timelineClosureOptions").hidden=!e?.closureFade;
+ if(e?.closureFade)$("timelineClosureFade").value=String(e.closureFade);
+ $("timelineClosureValue").textContent=$("timelineClosureFade").value+"%";
+ $("timelineCopy").disabled=!e||!leds.some(l=>l!==led&&!hiddenPreviewLEDs.has(l));
+ if(key!==timelineUiKey){timelineUiKey=key;renderTimelineStops(e);}
+ if(e){
+  $("timelineStops").querySelectorAll("[data-time]").forEach((n,i)=>{const p=e.stops[i].position*(1-(e.closureFade??0)/100)+(e.offset??0);n.textContent=((p>1?p%1:p)*illuminatedSeconds).toFixed(2)+" s";});
+  const ctx=$("timelineBar").getContext("2d");
+  for(let x=0;x<600;x++){const v=timelineColor(led,(x+.5)/600,e);ctx.globalAlpha=1;ctx.fillStyle="#171717";ctx.fillRect(x,0,1,32);ctx.globalAlpha=v.brightness/100;ctx.fillStyle=v.color;ctx.fillRect(x,0,1,32);}ctx.globalAlpha=1;
+ }
+ $("timelineStatus").textContent=preservedEvents.filter(e=>e.kind===TIMELINE_KIND).length+" LED exposure timeline(s)."+(e?.offset?" Selected LED offset: "+(e.offset*100).toFixed(1)+"%.":"")+(e?" · "+illuminatedSeconds.toFixed(2)+" s pattern duration":"");
+}
+function renderTimelineStops(e){
+ const root=$("timelineStops");root.replaceChildren();if(!e)return;
+ $("timelineSegments").value=String(e.stops.length-1);
+ e.stops.forEach((s,i)=>{
+  const row=document.createElement("div");row.className="row";row.style.flexWrap="wrap";
+  const title=document.createElement("strong");title.textContent="Stop "+(i+1);
+  const pos=document.createElement("input");pos.type="range";pos.min=i===0?0:Math.floor(e.stops[i-1].position*1000)+1;pos.max=i===e.stops.length-1?1000:Math.ceil(e.stops[i+1].position*1000)-1;pos.value=Math.round(s.position*1000);pos.disabled=i===0||i===e.stops.length-1;pos.setAttribute("aria-label","Stop "+(i+1)+" exposure position");
+  const label=document.createElement("span");label.textContent=(s.position*100).toFixed(1)+"%";
+  const time=document.createElement("small");time.dataset.time="";
+  const color=document.createElement("input");color.type="color";color.value=s.color;color.setAttribute("aria-label","Stop "+(i+1)+" color");
+  const well=document.createElement("span");well.className="led-color-well";well.style.backgroundColor=s.color;well.append(color);
+  const brightness=document.createElement("input");brightness.type="range";brightness.min=0;brightness.max=100;brightness.value=s.brightness;brightness.setAttribute("aria-label","Stop "+(i+1)+" brightness");
+  const bright=document.createElement("span");bright.textContent=s.brightness+"%";
+  function update(){timelineUiKey=JSON.stringify([selectedTimelineLed()?.index,e.stops]);draw();}
+  pos.oninput=()=>{s.position=Number(pos.value)/1000;label.textContent=(s.position*100).toFixed(1)+"%";update();};
+  pos.onchange=()=>{timelineUiKey="";syncTimelineControls();};
+  const recolor=()=>{s.color=color.value;well.style.backgroundColor=s.color;update();};color.oninput=recolor;color.onchange=recolor;
+  brightness.oninput=()=>{s.brightness=Number(brightness.value);bright.textContent=s.brightness+"%";update();};
+  row.append(title,label,time,pos,well,brightness,bright);root.append(row);
+ });
+}
+$("timelineLed").onchange=()=>{timelineUiKey="";syncTimelineControls();};
+$("timelineEnabled").onchange=()=>{
+ const led=selectedTimelineLed(),e=selectedTimeline();if(!led)return;
+ if($("timelineEnabled").checked&&!e)preservedEvents.push({kind:TIMELINE_KIND,ledIndex:led.index,stops:timelineDefaults(led,Number($("timelineSegments").value))});
+ else if(e&&!$("timelineEnabled").checked)preservedEvents=preservedEvents.filter(x=>x!==e);
+ timelineUiKey="";draw();
+};
+$("timelineRedistribute").onclick=()=>{
+ const e=selectedTimeline(),led=selectedTimelineLed();if(!e||!led)return;
+ const count=Number($("timelineSegments").value);
+ e.stops=Array.from({length:count+1},(_,i)=>{const v=timelineRawColor(led,i/count,e);return {position:i/count,color:v.color,brightness:Math.round(v.brightness)};});
+ timelineUiKey="";draw();
+};
+$("timelineClose").onchange=()=>{
+ const e=selectedTimeline();if(!e)return;
+ e.closureFade=$("timelineClose").checked?Number($("timelineClosureFade").value):0;
+ if(!e.closureFade)e.offset=0;
+ draw();
+};
+$("timelineClosureFade").oninput=()=>{const e=selectedTimeline();if(e){e.closureFade=Number($("timelineClosureFade").value);draw();}};
+for(const [id,step] of [["timelineClosureMinus",-1],["timelineClosurePlus",1]])$(id).onclick=()=>{
+ const input=$("timelineClosureFade");input.value=String(Math.max(1,Math.min(50,Number(input.value)+step)));input.dispatchEvent(new Event("input"));
+};
+$("timelineStagger").oninput=()=>{$("timelineStaggerValue").textContent=$("timelineStagger").value+"%";};
+$("timelineCopy").onclick=()=>{
+ const source=selectedTimeline(),led=selectedTimelineLed();if(!source||!led)return;
+ const targets=leds.filter(l=>l!==led&&!hiddenPreviewLEDs.has(l)).sort((a,b)=>a.index-b.index);
+ if(!targets.length)return;
+ const existing=targets.filter(l=>preservedEvents.some(e=>e.kind===TIMELINE_KIND&&e.ledIndex===l.index));
+ if(existing.length&&!confirm("Replace existing exposure timelines on "+existing.length+" checked LED(s)?"))return;
+ const step=Number($("timelineStagger").value)/100;
+ if(step&&!source.closureFade)source.closureFade=Number($("timelineClosureFade").value);
+ const ids=new Set(targets.map(l=>l.index));
+ preservedEvents=preservedEvents.filter(e=>e.kind!==TIMELINE_KIND||!ids.has(e.ledIndex));
+ for(let i=0;i<targets.length;i++){
+  const copy=JSON.parse(JSON.stringify(source));copy.ledIndex=targets[i].index;
+  if(step)copy.offset=Number((((source.offset??0)+(i+1)*step)%1).toFixed(6));
+  preservedEvents.push(copy);
+ }
+ timelineUiKey="";draw();message("Exposure timeline copied to "+targets.length+" checked LED(s). Each copy can be edited independently.");
+};
+$("radius").value=assignedRadius(targetArm)??DEFAULT_RADIUS[0];
+$("arm2Radius").value=assignedRadius(arm2Target)??DEFAULT_RADIUS[1];
+syncProfileUI();refreshManager("");renderLEDs();draw();
+if(storeError)profileMessage(storeError,true);
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => message("Offline installation failed: " + err.message, true)));
 }
